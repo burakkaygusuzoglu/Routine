@@ -11,6 +11,7 @@ import { LifetimeGarden } from './LifetimeGarden'
 import { lifetimeStats } from './lifetime'
 import { weekStudy } from '../progress/studyStats'
 import { DEFAULT_TARGET_MIN, formatShort } from '../study/logic'
+import { StudyBarKey, StudyBars } from '../study/WeekBars'
 import { canGoNext, dayName, focusMinutes, formatMinutes, shortDate, suggest, weekStats, weekTitle } from './logic'
 
 const pct = (rate: number) => `%${Math.round(rate * 100)}`
@@ -146,6 +147,17 @@ export function WeeklyPage() {
                   label="En çok konu"
                   value={derived.study.top ? `${derived.study.top.subject} (${formatShort(derived.study.top.minutes * 60_000)})` : '-'}
                 />
+              </div>
+            )}
+            {derived.study.totalMs > 0 && (
+              <div className="mt-3 flex flex-col gap-3">
+                <StudyBars
+                  days={derived.study.days.map((d) => ({ date: d.date, ms: d.ms, future: d.date > today }))}
+                  targetMs={(data.settings.studyTargetMin ?? DEFAULT_TARGET_MIN) * 60_000}
+                  today={today}
+                  label="Haftada günlük çalışma süresi"
+                />
+                <StudyBarKey targetMs={(data.settings.studyTargetMin ?? DEFAULT_TARGET_MIN) * 60_000} />
               </div>
             )}
           </Card>

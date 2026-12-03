@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { store } from '../../data/store'
 import { addDays, fromDateKey, toDateKey, todayKey, weekStart } from '../../domain/date'
-import { bestStreak, cellStates, completionRate, currentStreak, weekSummary } from '../../domain/streak'
+import { cellStates, completionRate, streakInfo, weekSummary } from '../../domain/streak'
 import type { Completion, Routine } from '../../domain/types'
 import { Card } from '../../ui'
 import { RoutineCard } from './components/RoutineCard'
@@ -68,7 +68,7 @@ export function ProgressPage() {
       return {
         routine,
         own,
-        streak: currentStreak(routine, own, today),
+        info: streakInfo(routine, own, today),
         cells: cellStates(routine, own, gridFrom, gridTo, today),
       }
     })
@@ -107,14 +107,15 @@ export function ProgressPage() {
           <WeekBars days={derived.days} today={today} average={derived.average} />
           <MonthView routines={data!.routines} completions={data!.completions} today={today} />
           <div className="grid grid-cols-2 gap-3">
-            {derived.cards.map(({ routine, streak, cells }) => (
+            {derived.cards.map(({ routine, info, cells }) => (
               <RoutineCard
                 key={routine.id}
                 name={routine.name}
                 color={routine.color}
                 icon={routine.icon}
-                streak={streak}
-                nextText={nextMilestoneText(streak)}
+                streak={info.current}
+                info={info}
+                nextText={nextMilestoneText(info.current)}
                 cells={cells}
                 onOpen={() => setOpenId(routine.id)}
               />
@@ -129,7 +130,8 @@ export function ProgressPage() {
           setEditing(open?.routine ?? null)
           setOpenId(null)
         }}
-        best={open ? bestStreak(open.routine, open.own, today) : 0}
+        best={open?.info.best ?? 0}
+        info={open?.info}
         rate={open ? completionRate([open.routine], open.own, gridFrom, today) : 0}
         monthStart={monthStart}
         monthCells={open ? cellStates(open.routine, open.own, monthStart, monthEnd, today) : []}

@@ -10,7 +10,6 @@ import {
   useNow,
   useStudyDay,
   useStudyRollover,
-  useStudyStreak,
   useStudyToday,
   useTargetCelebration,
   useWakeLock,
@@ -35,6 +34,7 @@ import {
 } from './logic'
 import { Notes } from './Notes'
 import { TargetSheet } from './TargetSheet'
+import { StudyStreakLine } from './StudyStreakLine'
 import { WeekBars } from './WeekBars'
 
 const DAY_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi']
@@ -66,7 +66,6 @@ export function StudyPage() {
   const [targetOpen, setTargetOpen] = useState(false)
   const [resetOpen, setResetOpen] = useState(false)
   const [subjectsOpen, setSubjectsOpen] = useState(false)
-  const streak = useStudyStreak(today, sessionKey, day?.study, now)
   const celebration = useTargetCelebration(sessionKey, day?.study, now)
   const breakReminder = useBreakReminder(day?.study, day?.breakMin ?? 0, now)
   const [announce, setAnnounce] = useState('')
@@ -99,13 +98,7 @@ export function StudyPage() {
           {DAY_NAMES[d.getDay()]}, {d.getDate()} {MONTHS[d.getMonth()]}
         </p>
         <h1 className="m-0 text-large-title font-bold">Çalışma</h1>
-        <p className="m-0 mt-1 text-footnote text-muted" aria-label={`Seri: ${streak} gün`}>
-          {streak > 0 ? (
-            <span className="text-accent-ink">Seri: {streak} gün</span>
-          ) : (
-            'Hedefe ulaştığın günler seri olur'
-          )}
-        </p>
+        <StudyStreakLine today={today} liveDate={sessionKey} study={day?.study} now={now} />
         {continuing && (
           <p className="m-0 mt-1 text-footnote text-muted">
             Gece yarısını geçtin; oturumun dünün hedefine sayılmaya devam ediyor.
