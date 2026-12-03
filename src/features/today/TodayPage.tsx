@@ -12,6 +12,7 @@ import { Button, Sheet } from '../../ui'
 import { FocusBanner } from './components/FocusBanner'
 import { Hero } from './components/Hero'
 import { StudyCard } from './components/StudyCard'
+import { TodoCard } from '../todos'
 import { RoutineRow } from './components/RoutineRow'
 import { WakeChip } from './components/WakeChip'
 import { UndoToast } from './components/UndoToast'
@@ -161,6 +162,8 @@ export function TodayPage() {
         nextTime={next ? routineTime(next, dayLog.wokeAt, settings) : null}
         onStart={() => next && navigate(focusPath(next.id))}
       />
+
+      <TodoCard today={today} />
 
       {routines && routines.length === 0 && (
         <section aria-label="Rutinler" className="flex flex-col gap-3 rounded-card bg-surface p-4">

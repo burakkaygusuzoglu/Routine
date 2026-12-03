@@ -5,6 +5,7 @@ import { store } from '../../data/store'
 import { ROUTINE_COLORS } from '../../design/palette'
 import { addDays, toClockTime, todayKey } from '../../domain/date'
 import { CheckIcon } from '../../ui'
+import { TomorrowPlanner } from '../todos'
 import { applyFields, bedtimeRoutines, checkState, lastNightLine, nextStatus } from './logic'
 
 const SAVE_DELAY_MS = 600
@@ -152,6 +153,8 @@ export function NightPage() {
             })}
           </ul>
         )}
+
+        <TomorrowPlanner today={today} />
 
         <section className="flex flex-col gap-2 rounded-card bg-night-surface p-4">
           <label htmlFor={ids.first} className={LABEL}>
