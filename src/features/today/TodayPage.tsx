@@ -127,7 +127,7 @@ export function TodayPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-3 p-4">
+    <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-4 p-4">
       <header className="flex flex-wrap items-end justify-between gap-x-2 gap-y-3">
         <div>
           <p className="whitespace-nowrap text-footnote text-muted">{dateLabel(today)}</p>
@@ -191,7 +191,7 @@ export function TodayPage() {
 
       <StudyCard today={today} />
 
-      <BackupReminder />
+      {list.length > 0 && <h2 className="-mb-1 mt-2 text-footnote font-semibold text-muted">Bugünün rutinleri</h2>}
 
       {view === 'timeline' ? (
         <Timeline
@@ -227,6 +227,8 @@ export function TodayPage() {
       )}
 
       {showNightEntry(nowMinutes, settings.targetBed) && <NightCard />}
+
+      <BackupReminder />
 
       <Sheet variant="simple" open={actionFor !== null} onClose={() => setActionFor(null)} title={actionFor?.name ?? ''}>
         <Button look="strong" onClick={() => choose('full')}>Tam yaptım</Button>
