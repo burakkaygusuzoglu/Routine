@@ -1,4 +1,4 @@
-import { addDays, dateRange, isScheduled, toDateKey } from './date'
+import { addDays, dateRange, isScheduled, toDateKey, weekStart } from './date'
 import type { Completion, DateKey, Routine } from './types'
 
 export type CellState = 'full' | 'min' | 'pending' | 'empty'
@@ -43,38 +43,134 @@ function firstDay(routine: Routine, map: Map<DateKey, Completion['status']>): Da
   return first
 }
 
-/**
- * Consecutive scheduled days, counting back from today, that are done.
- * Unscheduled days are skipped over. A scheduled today that is not done is ignored.
- */
-export function currentStreak(routine: Routine, completions: Completion[], today: DateKey): number {
-  const map = statusMap(routine.id, completions)
-  const first = firstDay(routine, map)
-  let streak = 0
-  for (let day = today; day >= first; day = addDays(day, -1)) {
-    if (!isScheduled(routine, day)) continue
-    if (doneOf(map.get(day))) streak++
-    else if (day !== today) break
-  }
-  return streak
+/** What a day means for a streak. `off` days (not scheduled, before creation) are skipped over. */
+export type DayKind = 'done' | 'miss' | 'off'
+
+export interface StreakDay {
+  date: DateKey
+  kind: DayKind
 }
 
-/** Longest run of consecutive scheduled done days up to today. */
-export function bestStreak(routine: Routine, completions: Completion[], today: DateKey): number {
-  const map = statusMap(routine.id, completions)
-  const first = firstDay(routine, map)
-  let best = 0
+/**
+ * - none: no streak yet
+ * - active: a streak is running and this week's joker is still unused
+ * - joker: a streak is running and this week's joker was used
+ * - ended: no running streak, but there was one before (best > 0)
+ */
+export type StreakState = 'none' | 'active' | 'joker' | 'ended'
+
+export interface StreakInfo {
+  /** Done days in the running streak. Joker days are forgiven, they do not add to it. */
+  current: number
+  /** Longest streak ever (same joker rule). Always >= current. */
+  best: number
+  /** Missed days the weekly joker forgave, oldest first. */
+  jokerDays: DateKey[]
+  /** The running streak survived a miss this Monday-Sunday week thanks to the joker. */
+  jokerUsed: boolean
+  state: StreakState
+}
+
+/**
+ * The streak rule, shared by routines and the study target.
+ *
+ * Joker: in each Monday-Sunday week the first missed day does not break the
+ * streak (it is forgiven and adds nothing); a second miss in the same week
+ * breaks it. A miss while no streak is running has nothing to protect, so it
+ * does not spend the week's joker. Today is never judged: if it is not done yet
+ * it is ignored. `days` must be ascending; days after `today` are ignored.
+ */
+export function evaluateStreak(
+  days: StreakDay[],
+  today: DateKey,
+  /** Called after each done day with the streak length it reaches. */
+  onRun?: (run: number, date: DateKey) => void,
+): StreakInfo {
   let run = 0
-  for (let day = first; day <= today; day = addDays(day, 1)) {
-    if (!isScheduled(routine, day)) continue
-    if (doneOf(map.get(day))) {
+  let best = 0
+  let week = ''
+  let jokerSpent = false
+  const jokerDays: DateKey[] = []
+  for (const { date, kind } of days) {
+    if (date > today) break
+    if (kind === 'off') continue
+    const wk = weekStart(date)
+    if (wk !== week) {
+      week = wk
+      jokerSpent = false
+    }
+    if (kind === 'done') {
       run++
       if (run > best) best = run
-    } else if (day !== today) {
+      onRun?.(run, date)
+    } else if (date === today || run === 0) {
+      continue
+    } else if (!jokerSpent) {
+      jokerSpent = true
+      jokerDays.push(date)
+    } else {
       run = 0
     }
   }
-  return best
+  const thisWeek = weekStart(today)
+  const jokerUsed = run > 0 && jokerDays.some((d) => weekStart(d) === thisWeek)
+  const state: StreakState = run > 0 ? (jokerUsed ? 'joker' : 'active') : best > 0 ? 'ended' : 'none'
+  return { current: run, best, jokerDays, jokerUsed, state }
+}
+
+/**
+ * One `StreakDay` per day of [from, today] for a routine. `from` defaults to the
+ * routine's creation day. Unscheduled days and days before the routine existed are
+ * `off`; a done entry on an unscheduled day does not count.
+ */
+export function routineStreakDays(
+  routine: Routine,
+  statusOf: (date: DateKey) => Completion['status'] | undefined,
+  today: DateKey,
+  from?: DateKey,
+): StreakDay[] {
+  // A broken createdAt must not turn every day into "before the routine existed".
+  const createdAt = new Date(routine.createdAt)
+  const created = Number.isNaN(createdAt.getTime()) ? '0001-01-01' : toDateKey(createdAt)
+  const first = from !== undefined ? from : created
+  const days: StreakDay[] = []
+  for (let day = first; day <= today; day = addDays(day, 1)) {
+    if (!isScheduled(routine, day)) days.push({ date: day, kind: 'off' })
+    else if (doneOf(statusOf(day))) days.push({ date: day, kind: 'done' })
+    else days.push({ date: day, kind: day < created ? 'off' : 'miss' })
+  }
+  return days
+}
+
+/** Streak of one routine from a status lookup (see `routineStreakDays` for `from`). */
+export function routineStreakInfo(
+  routine: Routine,
+  statusOf: (date: DateKey) => Completion['status'] | undefined,
+  today: DateKey,
+  from?: DateKey,
+): StreakInfo {
+  return evaluateStreak(routineStreakDays(routine, statusOf, today, from), today)
+}
+
+/** Current and best streak, joker days and joker state of a routine. */
+export function streakInfo(routine: Routine, completions: Completion[], today: DateKey): StreakInfo {
+  const map = statusMap(routine.id, completions)
+  const first = firstDay(routine, map)
+  return routineStreakInfo(routine, (d) => map.get(d), today, first)
+}
+
+/**
+ * Consecutive scheduled done days, counting back from today, with the weekly joker
+ * (see `evaluateStreak`). Unscheduled days are skipped over. A scheduled today that
+ * is not done yet is ignored.
+ */
+export function currentStreak(routine: Routine, completions: Completion[], today: DateKey): number {
+  return streakInfo(routine, completions, today).current
+}
+
+/** Longest streak up to today, with the same joker rule. */
+export function bestStreak(routine: Routine, completions: Completion[], today: DateKey): number {
+  return streakInfo(routine, completions, today).best
 }
 
 /**

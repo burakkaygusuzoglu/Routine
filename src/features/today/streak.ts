@@ -1,4 +1,5 @@
-import { addDays, isScheduled } from '../../domain/date'
+import { addDays } from '../../domain/date'
+import { routineStreakInfo, type StreakInfo } from '../../domain/streak'
 import type { Completion, DateKey, Routine } from '../../domain/types'
 
 /** How far back the streak and dots look. Keep in sync with the data TodayPage loads. */
@@ -12,21 +13,16 @@ export function toDoneMap(completions: Completion[]): DoneMap {
   return new Map(completions.map((c) => [doneKey(c.routineId, c.date), c.status]))
 }
 
-const isDone = (s: Completion['status'] | undefined) => s === 'full' || s === 'min'
+/** Streak of a routine with the weekly joker (see domain/streak.ts `evaluateStreak`). */
+export function routineStreakDetail(routine: Routine, done: DoneMap, today: DateKey): StreakInfo {
+  return routineStreakInfo(routine, (d) => done.get(doneKey(routine.id, d)), today, addDays(today, -(LOOKBACK_DAYS - 1)))
+}
 
 /**
- * Consecutive scheduled days, counting back from `today`, that are done.
+ * Consecutive scheduled done days, counting back from `today`. The first missed day
+ * of each Monday-Sunday week is forgiven (joker); a second one breaks the streak.
  * Unscheduled days are skipped. A scheduled but not-yet-done today is ignored.
- * Local to the Today screen; integration may replace it with src/domain/streak.ts.
  */
 export function routineStreak(routine: Routine, done: DoneMap, today: DateKey): number {
-  let count = 0
-  for (let i = 0; i < LOOKBACK_DAYS; i++) {
-    const day = addDays(today, -i)
-    if (!isScheduled(routine, day)) continue
-    if (isDone(done.get(doneKey(routine.id, day)))) count++
-    else if (i === 0) continue
-    else break
-  }
-  return count
+  return routineStreakDetail(routine, done, today).current
 }

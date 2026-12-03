@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Routine } from '../../domain/types'
-import { missedYesterday } from './missed'
+import { MISSED_ENDED_LINE, MISSED_JOKER_LINE, MISSED_LINE, missedLine, missedYesterday } from './missed'
 import { doneKey, toDoneMap } from './streak'
 
 // 2026-11-16 is a Monday, 2026-11-15 a Sunday.
@@ -38,5 +38,22 @@ describe('missedYesterday', () => {
   })
   it('does not flag archived routines', () => {
     expect(missedYesterday(routine({ archivedAt: '2026-11-01T00:00:00Z' }), map([]), TODAY)).toBe(false)
+  })
+})
+
+describe('missedLine', () => {
+  const all = (dates: string[]) => map(dates.map((d) => ['r1', d, 'full'] as ['r1', string, 'full']))
+  it('says the joker covered yesterday while a streak runs', () => {
+    // Today Mon 16; Sun 15 missed; the week of Nov 9-15 had no earlier miss, a streak of 5 runs.
+    const done = all(['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14'])
+    expect(missedLine(routine(), done, TODAY)).toBe(MISSED_JOKER_LINE)
+  })
+  it('says the streak stopped when yesterday ended it', () => {
+    // Sat 14 used the week's joker, so Sun 15 (second miss) ended the streak.
+    const done = all(['2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13'])
+    expect(missedLine(routine(), done, TODAY)).toBe(MISSED_ENDED_LINE)
+  })
+  it('is plain when there was no streak to lose', () => {
+    expect(missedLine(routine(), map([]), TODAY)).toBe(MISSED_LINE)
   })
 })

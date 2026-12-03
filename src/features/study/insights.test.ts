@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DateKey, StudyDay, StudyEntry } from '../../domain/types'
-import { breaksPassed, minutesBySubject, studyStreak } from './insights'
+import { breaksPassed, minutesBySubject, studyStreak, studyStreakInfo } from './insights'
 
 const MIN = 60_000
 const e = (subject: string | undefined, minutes: number | null, id = Math.random().toString()): StudyEntry => ({
@@ -55,11 +55,34 @@ describe('studyStreak', () => {
     const m = { '2026-11-18': met, '2026-11-17': met }
     expect(studyStreak(of(m), '2026-11-18', now)).toBe(2)
   })
-  it('breaks on an empty or short day', () => {
+  it('forgives the first empty or short day of a week, a second one breaks', () => {
+    // 2026-11-18 is a Wednesday; week Nov 16-22. Mon 16 short = joker, Sun 15 + Sat 14 count.
     const m = { '2026-11-17': met, '2026-11-15': met, '2026-11-14': met }
-    expect(studyStreak(of(m), '2026-11-18', now)).toBe(1)
+    expect(studyStreak(of(m), '2026-11-18', now)).toBe(3)
     const short = { '2026-11-17': met, '2026-11-16': day(60, 59 * MIN), '2026-11-15': met }
-    expect(studyStreak(of(short), '2026-11-18', now)).toBe(1)
+    expect(studyStreak(of(short), '2026-11-18', now)).toBe(2)
+    // Mon and Sun both missed, different weeks: Sun 15 is that week's joker too.
+    const twoWeeks = { '2026-11-17': met, '2026-11-14': met, '2026-11-13': met }
+    expect(studyStreak(of(twoWeeks), '2026-11-18', now)).toBe(3)
+  })
+  it('breaks on a second miss in the same week', () => {
+    // Today Sat 21 pending. Tue 17 met, Wed 18 missed (joker), Thu 19 missed (breaks), Fri 20 met.
+    const m = { '2026-11-20': met, '2026-11-17': met }
+    const sat = Date.UTC(2026, 10, 21, 12)
+    expect(studyStreak(of(m), '2026-11-21', sat)).toBe(1)
+    expect(studyStreakInfo(of(m), '2026-11-21', sat)).toMatchObject({ current: 1, best: 1 })
+  })
+  it('does not treat days before the first log as misses and exposes best + joker', () => {
+    const m = { '2026-11-17': met, '2026-11-16': met, '2026-11-14': met }
+    // Nov 15 (Sun, week of Nov 9-15) is missed after the first log: forgiven.
+    const info = studyStreakInfo(of(m), '2026-11-18', now)
+    expect(info).toMatchObject({ current: 3, best: 3, jokerDays: ['2026-11-15'], jokerUsed: false, state: 'active' })
+  })
+  it('reports the joker of this week and an ended streak', () => {
+    const w = { '2026-11-16': met, '2026-11-18': met }
+    expect(studyStreakInfo(of(w), '2026-11-18', now)).toMatchObject({ current: 2, jokerUsed: true, state: 'joker' })
+    const ended = { '2026-11-10': met, '2026-11-11': met, '2026-11-12': met }
+    expect(studyStreakInfo(of(ended), '2026-11-18', now)).toMatchObject({ current: 0, best: 3, state: 'ended' })
   })
   it('counts a session started yesterday and still running toward yesterday', () => {
     const m = { '2026-11-17': day(60, 0, now - 90 * MIN) }
