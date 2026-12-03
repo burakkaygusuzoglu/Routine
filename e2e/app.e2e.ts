@@ -79,3 +79,34 @@ test('picking Okyanus in Ayarlar applies the theme and keeps it after reload', a
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean')
   await expect(page.getByRole('radio', { name: 'Okyanus teması' })).toHaveAttribute('aria-checked', 'true')
 })
+
+test.describe('glass style and floating tab bar', () => {
+  test('Cam görünüm toggles data-style and survives reload', async ({ page }) => {
+    await openApp(page, '/settings')
+    const html = page.locator('html')
+    await expect(html).toHaveAttribute('data-style', 'plain')
+    await page.getByRole('switch', { name: 'Cam görünüm' }).click()
+    await expect(html).toHaveAttribute('data-style', 'glass')
+    await page.reload()
+    await expect(html).toHaveAttribute('data-style', 'glass')
+    await expect(page.getByRole('switch', { name: 'Cam görünüm' })).toHaveAttribute('aria-checked', 'true')
+  })
+})
+
+test('the floating tab bar is fully visible and clears the last item on Today', async ({ page, viewport }) => {
+  test.skip(!viewport || viewport.width >= 900, 'phone layout only')
+  await openApp(page, '/')
+  const bar = page.getByRole('navigation', { name: 'Sekmeler' })
+  await expect(bar).toBeVisible()
+  const box = (await bar.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(8)
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport!.width - 8)
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport!.height)
+  const main = page.locator('main')
+  await main.evaluate((el) => (el.scrollTop = el.scrollHeight))
+  const last = await main.evaluate((el) => {
+    const leaves = Array.from(el.querySelectorAll('*')).filter((n) => n.children.length === 0 && (n as HTMLElement).offsetHeight > 0)
+    return Math.max(...leaves.map((n) => n.getBoundingClientRect().bottom))
+  })
+  expect(last).toBeLessThanOrEqual(box.y)
+})

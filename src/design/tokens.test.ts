@@ -157,3 +157,107 @@ describe('Dynamic Type', () => {
     expect(parseFloat(dark['--text-caption--line-height']) * 16).toBe(15)
   })
 })
+
+// ---- Glass style ("Cam Ufku") and the floating tab bar ----
+
+const glassBase = vars('\n:root {\n  /* Floating tab bar')
+const GLASS = [
+  ['dark', dark, glassBase],
+  ['light', light, vars("[data-style='glass'][data-theme='light']")],
+  ['ocean', ocean, vars("[data-style='glass'][data-theme='ocean']")],
+  ['sunset', sunset, vars("[data-style='glass'][data-theme='sunset']")],
+  ['lavender', lavender, vars("[data-style='glass'][data-theme='lavender']")],
+] as const
+
+function rgb(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+function hexOf(c: number[]): string {
+  return '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
+}
+/** `fg` at `pct` percent opacity over `bg` (what color-mix(fg pct%, transparent) paints over bg). */
+function over(fg: string, bg: string, pct: number): string {
+  const a = rgb(fg)
+  const b = rgb(bg)
+  return hexOf(a.map((v, i) => (v * pct) / 100 + (b[i] * (100 - pct)) / 100))
+}
+const pct = (v: string) => parseFloat(v)
+
+describe('glass knobs', () => {
+  it('declares the strengths and bar geometry', () => {
+    for (const k of ['--glass-bar', '--glass-card', '--glass-sheet', '--glass-blur', '--tabbar-h', '--tabbar-bottom', '--tabbar-space'])
+      expect(glassBase, k).toHaveProperty(k)
+  })
+  it('keeps the tab bar and bottom padding in step', () => {
+    expect(glassBase['--tabbar-space']).toContain('var(--tabbar-h)')
+    expect(glassBase['--tabbar-space']).toContain('var(--tabbar-bottom)')
+    expect(glassBase['--tabbar-bottom']).toContain('var(--safe-bottom)')
+  })
+  it('system theme in light mode paints the light wallpaper', () => {
+    const media = css.slice(css.indexOf('@media (prefers-color-scheme: light) {\n  :root[data-theme=\'system\'] {\n    --glass-edge'))
+    expect(media).toContain(`--glass-a: ${GLASS[1][2]['--glass-a']}`)
+  })
+})
+
+describe.each(GLASS)('%s glass contrast', (_name, theme, glass) => {
+  const t = (k: string) => theme[k] ?? dark[k]
+  const g = (k: string) => glass[k] ?? glassBase[k]
+  const stops = ['--glass-a', '--glass-b', '--glass-c', '--glass-glow'].map(g)
+  // The wallpaper is a blend of its stops, so also check the halfway colours.
+  const wallpaper = [...stops]
+  for (let i = 0; i < stops.length; i++) for (let j = i + 1; j < stops.length; j++) wallpaper.push(over(stops[i], stops[j], 50))
+
+  it('uses hex stops', () => {
+    for (const s of stops) expect(s).toMatch(/^#[0-9a-f]{6}$/)
+  })
+
+  it('text, muted and accent ink read straight on the wallpaper', () => {
+    for (const w of wallpaper) {
+      expect(contrast(t('--color-text'), w)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t('--color-muted'), w)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t('--color-accent-ink'), w)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t('--color-accent-graphic'), w)).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('card text reads on the translucent surface over the worst wallpaper colour', () => {
+    for (const w of wallpaper) {
+      const card = over(t('--color-surface'), w, pct(glassBase['--glass-card']))
+      for (const k of ['--color-text', '--color-muted', '--color-accent-ink', '--color-danger'])
+        expect(contrast(t(k), card), `${k} on ${card}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t('--color-accent-graphic'), card)).toBeGreaterThanOrEqual(3)
+      for (const key of ROUTINE_COLOR_KEYS) {
+        expect(contrast(t(`--color-routine-${key}-ink`), card), `${key} ink on ${card}`).toBeGreaterThanOrEqual(4.5)
+        expect(contrast(t(`--color-routine-${key}`), card), `${key} on ${card}`).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it('sheet text reads even over black or white behind it', () => {
+    for (const behind of ['#000000', '#ffffff']) {
+      const sheet = over(t('--color-chrome'), behind, pct(glassBase['--glass-sheet']))
+      expect(contrast(t('--color-text'), sheet)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t('--color-muted'), sheet)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
+  it('tab bar labels read over the worst thing that can scroll beneath it', () => {
+    const behinds = [
+      t('--color-bg'),
+      t('--color-surface'),
+      t('--color-raised'),
+      t('--color-accent'),
+      t('--color-accent-graphic'),
+      over(t('--color-text'), t('--color-bg'), 50),
+      ...ROUTINE_COLOR_KEYS.map((k) => t(`--color-routine-${k}`)),
+      ...wallpaper,
+    ]
+    for (const behind of behinds) {
+      const bar = over(t('--color-chrome'), behind, pct(glassBase['--glass-bar']))
+      const pill = over(t('--color-text'), bar, 6)
+      expect(contrast(t('--color-muted'), bar), `muted on ${bar} (behind ${behind})`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(t('--color-accent-ink'), pill), `ink on pill ${pill} (behind ${behind})`).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})

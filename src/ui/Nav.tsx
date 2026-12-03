@@ -18,7 +18,7 @@ export function TabBar({ items }: NavProps) {
   return (
     <nav
       aria-label="Sekmeler"
-      className="grid border-t border-line bg-chrome pb-[var(--safe-bottom)] min-[900px]:hidden"
+      className="tabbar absolute bottom-[var(--tabbar-bottom)] left-1/2 z-10 grid h-[var(--tabbar-h)] w-[min(calc(100%-24px),480px)] -translate-x-1/2 gap-1 rounded-[32px] p-1 min-[900px]:hidden"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((it) => (
@@ -27,8 +27,8 @@ export function TabBar({ items }: NavProps) {
           to={it.to}
           end={it.to === '/'}
           className={({ isActive }) =>
-            `flex min-h-[var(--tap)] flex-col items-center justify-center gap-1 py-2 text-caption no-underline ${focus} ${
-              isActive ? 'font-semibold text-accent-ink' : 'text-muted'
+            `flex min-h-[var(--tap)] flex-col items-center justify-center gap-0.5 rounded-[28px] text-caption no-underline ${focus} ${
+              isActive ? 'tabbar-pill font-semibold text-accent-ink' : 'text-muted'
             }`
           }
         >
@@ -45,7 +45,7 @@ export function Sidebar({ items }: NavProps) {
   return (
     <nav
       aria-label="Ana menü"
-      className="hidden w-[200px] shrink-0 flex-col gap-1 bg-chrome p-4 pt-[calc(var(--safe-top)+var(--spacing)*4)] min-[900px]:flex"
+      className="sidebar-glass hidden w-[200px] shrink-0 flex-col gap-1 bg-chrome p-4 pt-[calc(var(--safe-top)+var(--spacing)*4)] min-[900px]:flex"
     >
       <div className="mb-4 px-3 text-title font-bold">Routine</div>
       {items.map((it) => (

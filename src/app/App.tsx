@@ -98,10 +98,10 @@ function TabbedLayout() {
   // Only the Today route gets the Progress aside, and only on wide screens.
   const split = useWide() && pathname === '/'
   return (
-    <div className="flex h-full flex-col min-[900px]:flex-row">
+    <div className="relative flex h-full flex-col min-[900px]:flex-row">
       <Sidebar items={NAV} />
       <main
-        className={`min-h-0 min-w-0 flex-1 pt-[var(--safe-top)] ${split ? 'flex overflow-hidden' : 'overflow-y-auto'}`}
+        className={`min-h-0 min-w-0 flex-1 pt-[var(--safe-top)] pb-[var(--tabbar-space)] min-[900px]:pb-0 ${split ? 'flex overflow-hidden' : 'overflow-y-auto'}`}
       >
         {split ? (
           <>
