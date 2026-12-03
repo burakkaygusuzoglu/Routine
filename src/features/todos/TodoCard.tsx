@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { store } from '../../data/store'
 import type { DateKey } from '../../domain/types'
 import { SegmentedControl, CalendarIcon } from '../../ui'
@@ -10,15 +10,12 @@ import { TodoRow } from './TodoRow'
 import { TodoToast, useTodoToast } from './useTodoToast'
 import { useTodoActions } from './useTodoActions'
 
-const POP_MS = 700
-
 /** "Yapılacaklar": write what must be done today, tick it off later. Lives under the Today hero. */
 export function TodoCard({ today }: { today: DateKey }) {
   const todos = useLiveQuery(() => store.listTodos(), [])
   const toast = useTodoToast()
   const actions = useTodoActions(toast.show)
   const [editingId, setEditingId] = useState<string | null>(null)
-  const popped = useRef(new Set<string>())
   // Stays on the chosen day until the card remounts; null = follow the default (open when 3 or fewer).
   const [day, setDay] = useState<PlanDay>('today')
   const [tomorrowOpen, setTomorrowOpen] = useState<boolean | null>(null)
@@ -27,23 +24,11 @@ export function TodoCard({ today }: { today: DateKey }) {
   const { open, doneToday } = useMemo(() => visibleTodos(todos ?? [], today), [todos, today])
   const planned = useMemo(() => plannedFor(todos ?? [], tomorrow), [todos, tomorrow])
 
-  const tick = useCallback(
-    (id: string, wasDone: boolean) => {
-      if (!wasDone) {
-        popped.current.add(id)
-        setTimeout(() => popped.current.delete(id), POP_MS)
-      }
-    },
-    [],
-  )
-
   if (!todos) return null
 
   const isTomorrowOpen = tomorrowOpen ?? planned.length <= 3
   const total = open.length + doneToday.length
   const progress = total === 0 ? 0 : doneToday.length / total
-  const subtitle =
-    open.length > 0 ? `${open.length} açık` : doneToday.length > 0 ? 'Hepsi tamam' : 'Bugün için liste boş'
 
   const commit = (id: string) => (text: string) => {
     setEditingId(null)
@@ -54,22 +39,16 @@ export function TodoCard({ today }: { today: DateKey }) {
   return (
     <section aria-label="Yapılacaklar" className="flex flex-col gap-3 rounded-card bg-surface p-4">
       <header className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-headline font-bold">Yapılacaklar</h2>
-          <p className="text-footnote text-muted">{subtitle}</p>
-        </div>
+        <h2 className="text-headline font-bold">Yapılacaklar</h2>
         {total > 0 && (
-          <span
-            aria-label={`${doneToday.length}/${total} tamamlandı`}
-            className="shrink-0 rounded-full bg-raised px-3 py-1 text-footnote font-semibold tabular-nums"
-          >
+          <span aria-label={`${doneToday.length}/${total} tamamlandı`} className="shrink-0 text-headline font-extrabold tabular-nums">
             {doneToday.length}/{total}
           </span>
         )}
       </header>
 
       {total > 0 && (
-        <div aria-hidden="true" className="-mt-1 h-1 overflow-hidden rounded-full bg-raised">
+        <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-raised">
           <div
             className="h-full rounded-full bg-accent-graphic transition-[width] duration-300 motion-reduce:transition-none"
             style={{ width: `${Math.round(progress * 100)}%` }}
@@ -101,7 +80,7 @@ export function TodoCard({ today }: { today: DateKey }) {
       </div>
 
       {total === 0 && (
-        <p className="text-footnote text-muted">Bugün yapacaklarını yaz. Sonra tek tek işaretlersin.</p>
+        <p className="text-footnote text-muted">Bugün yapacaklarını yaz, sonra tek tek işaretle.</p>
       )}
 
       {open.length > 0 && (
@@ -112,10 +91,7 @@ export function TodoCard({ today }: { today: DateKey }) {
               todo={t}
               tag={carriedOver(t, today)}
               editing={editingId === t.id}
-              onToggle={() => {
-                tick(t.id, t.done)
-                void actions.toggle(t)
-              }}
+              onToggle={() => void actions.toggle(t)}
               onEdit={() => setEditingId(t.id)}
               onCommit={commit(t.id)}
               onCancel={() => setEditingId(null)}
@@ -137,7 +113,7 @@ export function TodoCard({ today }: { today: DateKey }) {
             <button
               type="button"
               onClick={() => void actions.clear(doneToday)}
-              className="min-h-11 cursor-pointer rounded-control border-0 bg-transparent px-2 text-footnote font-semibold text-accent-ink focus-visible:outline-2 focus-visible:outline-accent"
+              className="min-h-11 cursor-pointer rounded-control border-0 bg-transparent px-2 text-footnote font-semibold text-muted underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
             >
               Tamamlananları temizle
             </button>
@@ -148,7 +124,6 @@ export function TodoCard({ today }: { today: DateKey }) {
                 key={t.id}
                 todo={t}
                 editing={false}
-                popped={popped.current.has(t.id)}
                 onToggle={() => void actions.toggle(t)}
                 onEdit={() => undefined}
                 onCommit={() => undefined}

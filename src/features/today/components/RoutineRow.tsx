@@ -72,9 +72,11 @@ export function RoutineRow({ routine, time, status, cells, streak, isNext, misse
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           <DayDots cells={cells} color={routine.color} />
-          <span className="text-caption font-semibold" style={{ color: ink }}>
-            {streak} gün
-          </span>
+          {streak > 0 && (
+            <span className="text-caption font-bold tabular-nums" style={{ color: ink }}>
+              {streak} gün
+            </span>
+          )}
         </span>
       </button>
     </li>

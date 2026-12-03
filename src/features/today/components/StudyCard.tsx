@@ -62,21 +62,21 @@ export function StudyCard({ today }: { today: DateKey }) {
           aria-label="Çalışma sayfasını aç"
           className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-text no-underline focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <span className="text-accent-ink">
-            <TimerIcon width={28} height={28} />
+          <span className="text-muted">
+            <TimerIcon width={26} height={26} />
           </span>
           <span className="min-w-0">
-            <span className="block text-headline font-bold tabular-nums">
-              {over ? `+${formatHms(remaining)} fazladan` : `${formatHms(remaining)} kaldı`}
+            <span className="block text-title font-extrabold tabular-nums">
+              {over ? `+${formatHms(remaining)}` : formatHms(remaining)}
             </span>
             <span className="block text-footnote text-muted">
-              Çalışma · {formatShort(elapsedMs(study, now))} çalıştın
+              {over ? 'fazladan' : 'kaldı'} · <span className="tabular-nums">{formatShort(elapsedMs(study, now))}</span> çalıştın
             </span>
           </span>
         </Link>
         <Button
-          className="shrink-0 font-bold"
-          variant={running ? 'ghost' : 'primary'}
+          className="shrink-0 font-semibold"
+          variant="ghost"
           onClick={() => void updateStudyToday((s) => (isRunning(s) ? pause(s, Date.now()) : start(s, Date.now())))}
         >
           {running ? 'Duraklat' : 'Başlat'}

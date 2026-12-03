@@ -14,12 +14,11 @@ test('add three to-dos with Enter, tick one, state survives a reload', async ({ 
   await expect(input).toBeFocused()
   const open = page.getByRole('list', { name: 'Açık yapılacaklar' })
   await expect(open.getByRole('listitem')).toHaveCount(3)
-  await expect(page.getByText('3 açık')).toBeVisible()
+  await expect(page.getByText('0/3', { exact: true })).toBeVisible()
 
   await open.getByRole('checkbox', { name: 'Faturayı öde' }).click()
   const done = page.getByRole('list', { name: 'Tamamlananlar' })
   await expect(done.getByRole('checkbox', { name: 'Faturayı öde' })).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByText('2 açık')).toBeVisible()
   await expect(page.getByText('1/3', { exact: true })).toBeVisible()
 
   await page.reload()
