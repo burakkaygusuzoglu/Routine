@@ -23,7 +23,7 @@ export function UndoToast({ entry, onUndo, onDismiss }: Props) {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--safe-bottom)+var(--spacing)*18)] z-20 flex justify-center min-[900px]:bottom-6"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--tabbar-space)-4px)] z-20 flex justify-center min-[900px]:bottom-6"
     >
       {entry && (
         <div

@@ -14,7 +14,7 @@ export function WakeChip({ wokeAt, onWake, onChange }: Props) {
 
   if (wokeAt === null) {
     return (
-      <button type="button" onClick={onWake} className="min-h-11 shrink-0 whitespace-nowrap rounded-control bg-accent px-3 text-footnote font-bold text-on-accent">
+      <button type="button" onClick={onWake} className="min-h-11 shrink-0 whitespace-nowrap rounded-control border border-line bg-raised px-3 text-footnote font-bold text-accent-ink">
         Uyandım
       </button>
     )

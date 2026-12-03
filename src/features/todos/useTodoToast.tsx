@@ -48,7 +48,7 @@ export function TodoToast({ toast, tone = 'day' }: { toast: TodoToastControls; t
   const bottom =
     tone === 'night'
       ? 'bottom-[calc(var(--safe-bottom)+16px)]'
-      : 'bottom-[calc(var(--safe-bottom)+var(--spacing)*18)] min-[900px]:bottom-6'
+      : 'bottom-[calc(var(--tabbar-space)-4px)] min-[900px]:bottom-6'
   return (
     <div role="status" aria-live="polite" className={`pointer-events-none fixed inset-x-4 z-20 flex justify-center ${bottom}`}>
       {entry && (

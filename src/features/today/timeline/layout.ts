@@ -14,7 +14,7 @@ export const GAP_MIN = 120
 /** Context kept before the first and after the last routine of a stretch. */
 export const PAD_MIN = 30
 /** Height of a folded gap. */
-export const BREAK_PX = 48
+export const BREAK_PX = 72
 /** Space above the first and below the last stretch. */
 export const EDGE_PX = 16
 

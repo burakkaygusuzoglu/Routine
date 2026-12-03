@@ -565,7 +565,7 @@ export function SettingsPage() {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--safe-bottom)+var(--spacing)*18)] z-20 flex justify-center min-[900px]:bottom-6"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--tabbar-space)-4px)] z-20 flex justify-center min-[900px]:bottom-6"
       >
         {undo && (
           <div className="pointer-events-auto flex w-full max-w-[420px] items-center justify-between gap-3 rounded-card border border-line bg-raised py-1 pl-4 pr-1 text-text">
