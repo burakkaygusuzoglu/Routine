@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { setAppTimeZone } from '../../domain/date'
 import type { Todo } from '../../domain/types'
-import { carriedOver, parseQuickAdd, plannedFor, tomorrowKey, visibleTodos } from './logic'
+import { carriedOver, parsePlannedAdd, parseQuickAdd, plannedFor, stripTomorrowPrefix, tomorrowKey, visibleTodos } from './logic'
 
 let n = 0
 function todo(over: Partial<Todo> = {}): Todo {
@@ -90,5 +90,46 @@ describe('parseQuickAdd', () => {
   it('cuts at 200 characters', () => {
     const [one] = parseQuickAdd('x'.repeat(250))
     expect(one).toHaveLength(200)
+  })
+})
+
+describe('stripTomorrowPrefix', () => {
+  it('drops the prefix after a space, colon or comma', () => {
+    expect(stripTomorrowPrefix('yarın market')).toBe('market')
+    expect(stripTomorrowPrefix('Yarın: ACP')).toBe('ACP')
+    expect(stripTomorrowPrefix('yarın, su iç')).toBe('su iç')
+    expect(stripTomorrowPrefix('yarın : rapor')).toBe('rapor')
+  })
+  it('handles Turkish casing and a missing dot', () => {
+    expect(stripTomorrowPrefix('YARIN market')).toBe('market')
+    expect(stripTomorrowPrefix('Yarin market')).toBe('market')
+    expect(stripTomorrowPrefix('YARİN market')).toBe('market')
+  })
+  it('does not trigger on other words or a bare "yarın"', () => {
+    expect(stripTomorrowPrefix('yarınki toplantı')).toBeNull()
+    expect(stripTomorrowPrefix('yarın')).toBeNull()
+    expect(stripTomorrowPrefix('yarın:')).toBeNull()
+    expect(stripTomorrowPrefix('market yarın')).toBeNull()
+    expect(stripTomorrowPrefix('yarınlar için not')).toBeNull()
+  })
+})
+
+describe('parsePlannedAdd', () => {
+  it('uses the fallback day without a prefix', () => {
+    expect(parsePlannedAdd('süt al', 'today')).toEqual([{ text: 'süt al', day: 'today' }])
+    expect(parsePlannedAdd('süt al', 'tomorrow')).toEqual([{ text: 'süt al', day: 'tomorrow' }])
+  })
+  it('sends a prefixed line to tomorrow even in Today mode', () => {
+    expect(parsePlannedAdd('yarın market', 'today')).toEqual([{ text: 'market', day: 'tomorrow' }])
+  })
+  it('decides per line when pasting several', () => {
+    expect(parsePlannedAdd('a\n- Yarın: b\n\nyarınki c', 'today')).toEqual([
+      { text: 'a', day: 'today' },
+      { text: 'b', day: 'tomorrow' },
+      { text: 'yarınki c', day: 'today' },
+    ])
+  })
+  it('strips the prefix in Tomorrow mode too', () => {
+    expect(parsePlannedAdd('yarın ACP', 'tomorrow')).toEqual([{ text: 'ACP', day: 'tomorrow' }])
   })
 })

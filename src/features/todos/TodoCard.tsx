@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { store } from '../../data/store'
 import type { DateKey } from '../../domain/types'
-import { carriedOver, visibleTodos } from './logic'
+import { SegmentedControl, CalendarIcon } from '../../ui'
+import { ChevronIcon } from './icons'
+import { carriedOver, plannedFor, tomorrowKey, visibleTodos, type PlanDay } from './logic'
 import { TodoInput } from './TodoInput'
 import { TodoRow } from './TodoRow'
 import { TodoToast, useTodoToast } from './useTodoToast'
@@ -17,8 +19,13 @@ export function TodoCard({ today }: { today: DateKey }) {
   const actions = useTodoActions(toast.show)
   const [editingId, setEditingId] = useState<string | null>(null)
   const popped = useRef(new Set<string>())
+  // Stays on the chosen day until the card remounts; null = follow the default (open when 3 or fewer).
+  const [day, setDay] = useState<PlanDay>('today')
+  const [tomorrowOpen, setTomorrowOpen] = useState<boolean | null>(null)
+  const tomorrow = tomorrowKey(today)
 
   const { open, doneToday } = useMemo(() => visibleTodos(todos ?? [], today), [todos, today])
+  const planned = useMemo(() => plannedFor(todos ?? [], tomorrow), [todos, tomorrow])
 
   const tick = useCallback(
     (id: string, wasDone: boolean) => {
@@ -32,6 +39,7 @@ export function TodoCard({ today }: { today: DateKey }) {
 
   if (!todos) return null
 
+  const isTomorrowOpen = tomorrowOpen ?? planned.length <= 3
   const total = open.length + doneToday.length
   const progress = total === 0 ? 0 : doneToday.length / total
   const subtitle =
@@ -69,11 +77,24 @@ export function TodoCard({ today }: { today: DateKey }) {
         </div>
       )}
 
-      <TodoInput
-        label="Ne yapacaksın?"
-        placeholder="Ne yapacaksın?"
-        onAdd={(text) => actions.add(text, today)}
-      />
+      <div className="flex flex-col gap-2">
+        <TodoInput
+          label={day === 'today' ? 'Ne yapacaksın?' : 'Yarın ne yapacaksın?'}
+          placeholder={day === 'today' ? 'Ne yapacaksın?' : 'Yarın ne yapacaksın?'}
+          onAdd={(text) => actions.addPlanned(text, day, today, true)}
+        />
+        <div className="w-44">
+          <SegmentedControl
+            aria-label="Hangi gün için?"
+            options={[
+              { value: 'today', label: 'Bugün' },
+              { value: 'tomorrow', label: 'Yarın' },
+            ]}
+            value={day}
+            onChange={setDay}
+          />
+        </div>
+      </div>
 
       {total === 0 && (
         <p className="text-footnote text-muted">Bugün yapacaklarını yaz. Sonra tek tek işaretlersin.</p>
@@ -98,6 +119,8 @@ export function TodoCard({ today }: { today: DateKey }) {
                 setEditingId(null)
                 void actions.remove(t)
               }}
+              moveLabel="Yarına ertele"
+              onMove={() => void actions.move(t, tomorrow, 'Yarına ertelendi')}
             />
           ))}
         </ul>
@@ -130,6 +153,49 @@ export function TodoCard({ today }: { today: DateKey }) {
               />
             ))}
           </ul>
+        </div>
+      )}
+
+      {planned.length > 0 && (
+        <div className="flex flex-col">
+          <button
+            type="button"
+            aria-expanded={isTomorrowOpen}
+            aria-controls="todo-tomorrow"
+            onClick={() => setTomorrowOpen(!isTomorrowOpen)}
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-control border-0 bg-transparent px-0 text-footnote font-semibold text-muted focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <span>
+              Yarın ·{' '}
+              <span key={planned.length} className="inline-block tabular-nums transition-[scale] duration-300 starting:scale-150 motion-reduce:transition-none">
+                {planned.length}
+              </span>
+            </span>
+            <ChevronIcon className={`transition-transform duration-150 motion-reduce:transition-none ${isTomorrowOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {isTomorrowOpen && (
+            <ul id="todo-tomorrow" aria-label="Yarının yapılacakları" className="m-0 flex list-none flex-col divide-y divide-line p-0">
+              {planned.map((t) => (
+                <TodoRow
+                  key={t.id}
+                  todo={t}
+                  showTick={false}
+                  glyph={<CalendarIcon width={18} height={18} />}
+                  editing={editingId === t.id}
+                  onToggle={() => undefined}
+                  onEdit={() => setEditingId(t.id)}
+                  onCommit={commit(t.id)}
+                  onCancel={() => setEditingId(null)}
+                  onDelete={() => {
+                    setEditingId(null)
+                    void actions.remove(t)
+                  }}
+                  moveLabel="Bugüne al"
+                  onMove={() => void actions.move(t, today, 'Bugüne alındı')}
+                />
+              ))}
+            </ul>
+          )}
         </div>
       )}
 

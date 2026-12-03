@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { CheckIcon } from '../../ui'
 import { TrashIcon } from './icons'
 import { TONES, type Tone } from './tones'
@@ -11,6 +11,11 @@ interface Props {
   tag?: string | null
   /** Hide the tick (Night "Yarın için" only plans). */
   showTick?: boolean
+  /** Small marker in the tick's place for rows that cannot be ticked yet (planned for tomorrow). */
+  glyph?: ReactNode
+  /** Shown while editing: moves the item to another day ("Yarına ertele", "Bugüne al"). */
+  moveLabel?: string
+  onMove?: () => void
   editing: boolean
   /** Play the pop animation: this row was just ticked. */
   popped?: boolean
@@ -22,12 +27,40 @@ interface Props {
 }
 
 /** One to-do: round tick, text (tap to edit in place), optional tag and delete. */
-export function TodoRow({ todo, tone = 'day', tag, showTick = true, editing, popped, onToggle, onEdit, onCommit, onCancel, onDelete }: Props) {
+export function TodoRow({ todo, tone = 'day', tag, showTick = true, glyph, moveLabel, onMove, editing, popped, onToggle, onEdit, onCommit, onCancel, onDelete }: Props) {
   const c = TONES[tone]
   const textId = useId()
   const done = todo.done
+  const [draft, setDraft] = useState(todo.text)
+  const settled = useRef(false)
+  const begin = () => {
+    setDraft(todo.text)
+    settled.current = false
+    onEdit()
+  }
+  const finish = (save: boolean) => {
+    if (settled.current) return
+    settled.current = true
+    if (save) onCommit(draft)
+    else onCancel()
+  }
+  const move = () => {
+    finish(true)
+    onMove?.()
+  }
+  // Leaving the whole row (not just the field) saves; moving to its buttons keeps editing.
+  const leave = (e: FocusEvent<HTMLLIElement>) => {
+    if (editing && !e.currentTarget.contains(e.relatedTarget as Node | null)) finish(true)
+  }
+  const lead = !showTick && glyph ? (
+    <span aria-hidden="true" className={`flex size-11 shrink-0 items-center justify-center ${c.muted}`}>
+      {glyph}
+    </span>
+  ) : null
+  const indent = showTick || glyph ? '' : 'pl-3'
   return (
-    <li className="flex min-h-11 items-center gap-1">
+    <li onBlur={leave} className="flex flex-wrap items-center gap-x-1">
+      {lead}
       {showTick && (
         <button
           type="button"
@@ -52,16 +85,16 @@ export function TodoRow({ todo, tone = 'day', tag, showTick = true, editing, pop
       )}
 
       {editing ? (
-        <EditField initial={todo.text} tone={tone} onCommit={onCommit} onCancel={onCancel} />
+        <EditField value={draft} tone={tone} onChange={setDraft} onSave={() => finish(true)} onCancel={() => finish(false)} />
       ) : done ? (
-        <span id={textId} className={`min-w-0 flex-1 break-words py-2 text-body line-through decoration-1 ${c.muted} ${showTick ? '' : 'pl-3'}`}>
+        <span id={textId} className={`min-w-0 flex-1 break-words py-2 text-body line-through decoration-1 ${c.muted} ${indent}`}>
           {todo.text}
         </span>
       ) : (
         <button
           type="button"
-          onClick={onEdit}
-          className={`flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col items-start justify-center border-0 bg-transparent py-1.5 pr-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 ${c.focus} ${c.text} ${showTick ? '' : 'pl-3'}`}
+          onClick={begin}
+          className={`flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col items-start justify-center border-0 bg-transparent py-1.5 pr-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 ${c.focus} ${c.text} ${indent}`}
         >
           <span id={textId} className="break-words text-body">
             {todo.text}
@@ -81,15 +114,26 @@ export function TodoRow({ todo, tone = 'day', tag, showTick = true, editing, pop
         >
           <TrashIcon />
         </button>
+
+      {editing && onMove && moveLabel && (
+        <div className={`flex basis-full ${showTick || glyph ? 'pl-11' : 'pl-3'}`}>
+          <button
+            type="button"
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={move}
+            className={`min-h-11 cursor-pointer rounded-control border-0 bg-transparent px-3 text-footnote font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 ${c.link} ${c.focus}`}
+          >
+            {moveLabel}
+          </button>
+        </div>
+      )}
     </li>
   )
 }
 
-/** In-place editor: Enter or blur saves, Escape cancels, empty text deletes. */
-function EditField({ initial, tone, onCommit, onCancel }: { initial: string; tone: Tone; onCommit: (t: string) => void; onCancel: () => void }) {
+/** In-place editor: Enter saves, Escape cancels; the row saves when focus leaves it. Empty text deletes. */
+function EditField({ value, tone, onChange, onSave, onCancel }: { value: string; tone: Tone; onChange: (t: string) => void; onSave: () => void; onCancel: () => void }) {
   const c = TONES[tone]
-  const [value, setValue] = useState(initial)
-  const settled = useRef(false)
   const ref = useRef<HTMLInputElement>(null)
   useEffect(() => {
     const el = ref.current
@@ -97,12 +141,6 @@ function EditField({ initial, tone, onCommit, onCancel }: { initial: string; ton
     el.focus()
     el.setSelectionRange(el.value.length, el.value.length)
   }, [])
-  const finish = (save: boolean) => {
-    if (settled.current) return
-    settled.current = true
-    if (save) onCommit(value)
-    else onCancel()
-  }
   return (
     <input
       ref={ref}
@@ -111,17 +149,16 @@ function EditField({ initial, tone, onCommit, onCancel }: { initial: string; ton
       aria-label="Yapılacağı düzenle"
       autoComplete="off"
       autoCapitalize="sentences"
-      onChange={(e) => setValue(e.target.value)}
+      onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
           e.preventDefault()
-          finish(true)
+          onSave()
         } else if (e.key === 'Escape') {
           e.preventDefault()
-          finish(false)
+          onCancel()
         }
       }}
-      onBlur={() => finish(true)}
       className={`min-h-11 min-w-0 flex-1 rounded-control border-0 px-3 text-body focus:outline-2 focus:-outline-offset-2 ${c.field}`}
     />
   )

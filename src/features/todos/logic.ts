@@ -65,3 +65,30 @@ export function parseQuickAdd(text: string): string[] {
     .map(cleanTodoText)
     .filter((t) => t !== '')
 }
+
+export type PlanDay = 'today' | 'tomorrow'
+
+export interface PlannedItem {
+  text: string
+  day: PlanDay
+}
+
+/**
+ * "yarın market", "Yarın: ACP" or "yarın, su iç" gives the text without the prefix; anything
+ * else (including "yarınki iş" and a bare "yarın") gives null. Turkish casing: "YARIN" counts.
+ */
+export function stripTomorrowPrefix(item: string): string | null {
+  const m = /^(\S{5})(?:\s*[:,]\s*|\s+)(\S.*)$/u.exec(item)
+  if (!m) return null
+  const word = m[1].toLocaleLowerCase('tr')
+  if (word !== 'yarın' && word !== 'yarin') return null
+  return cleanTodoText(m[2]) || null
+}
+
+/** Typed or pasted text to items, each with its day: a "yarın" prefix on a line wins over `fallback`. */
+export function parsePlannedAdd(text: string, fallback: PlanDay): PlannedItem[] {
+  return parseQuickAdd(text).map((item) => {
+    const rest = stripTomorrowPrefix(item)
+    return rest === null ? { text: item, day: fallback } : { text: rest, day: 'tomorrow' }
+  })
+}

@@ -89,7 +89,8 @@ test('a to-do planned at night shows on Today only when tomorrow comes', async (
 
   await openApp(page, '/')
   await expect(page.getByRole('heading', { name: 'Yapılacaklar' })).toBeVisible()
-  await expect(page.getByText('Sabah koşusu')).toBeHidden()
+  // Planned for tomorrow: in the Yarın section, not in today's open list.
+  await expect(page.getByRole('list', { name: 'Açık yapılacaklar' })).toBeHidden()
 
   // The clock passes midnight: the day rolls over and the item is due.
   await page.clock.fastForward('02:00:00')
@@ -97,4 +98,81 @@ test('a to-do planned at night shows on Today only when tomorrow comes', async (
   await expect(page.getByRole('list', { name: 'Açık yapılacaklar' }).getByText('Sabah koşusu')).toBeVisible()
   // Planned for that day, so it is not a carried-over item.
   await expect(page.getByText('Dünden')).toBeHidden()
+})
+
+test('plan tomorrow from the Today card: choice, "yarın" prefix, move, midnight', async ({ page }) => {
+  const errors = trackErrors(page)
+  await page.clock.install({ time: new Date('2026-03-10T14:00:00+01:00') })
+  await openApp(page)
+  const open = page.getByRole('list', { name: 'Açık yapılacaklar' })
+  const tomorrow = page.getByRole('list', { name: 'Yarının yapılacakları' })
+  const choice = page.getByRole('radiogroup', { name: 'Hangi gün için?' })
+
+  // Choose Yarın: the placeholder changes and the item lands in the Yarın section, not in today's list.
+  await expect(choice.getByRole('radio', { name: 'Bugün' })).toBeChecked()
+  await choice.getByRole('radio', { name: 'Yarın' }).click()
+  const input = page.getByRole('textbox', { name: 'Yarın ne yapacaksın?' })
+  await expect(input).toHaveAttribute('placeholder', 'Yarın ne yapacaksın?')
+  await input.fill('Rapor yaz')
+  await input.press('Enter')
+  await expect(page.getByRole('status').filter({ hasText: 'Yarına eklendi' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Yarın · 1$/ })).toHaveAttribute('aria-expanded', 'true')
+  await expect(tomorrow.getByText('Rapor yaz')).toBeVisible()
+  await expect(open).toBeHidden()
+  // It stays on Yarın for the next item.
+  await expect(choice.getByRole('radio', { name: 'Yarın' })).toBeChecked()
+
+  // In Bugün mode, a "yarın" prefix still goes to tomorrow, without the prefix; "yarınki" does not.
+  await choice.getByRole('radio', { name: 'Bugün' }).click()
+  const today = page.getByRole('textbox', { name: 'Ne yapacaksın?', exact: true })
+  await today.fill('yarın market')
+  await today.press('Enter')
+  await today.fill('Yarınki toplantıya hazırlan')
+  await today.press('Enter')
+  await expect(tomorrow.getByText('market', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Yarın · 2$/ })).toBeVisible()
+  await expect(open.getByText('Yarınki toplantıya hazırlan')).toBeVisible()
+  await expect(open.getByText('market')).toBeHidden()
+
+  // Tomorrow rows have no tick; "Bugüne al" brings one into today's list.
+  await expect(tomorrow.getByRole('checkbox')).toHaveCount(0)
+  await tomorrow.getByRole('button', { name: 'market' }).click()
+  await page.getByRole('button', { name: 'Bugüne al' }).click()
+  await expect(open.getByText('market', { exact: true })).toBeVisible()
+  await expect(tomorrow.getByText('market', { exact: true })).toBeHidden()
+
+  // "Yarına ertele" sends an open item back.
+  await open.getByRole('button', { name: 'market' }).click()
+  await page.getByRole('button', { name: 'Yarına ertele' }).click()
+  await expect(open.getByText('market', { exact: true })).toBeHidden()
+  await expect(tomorrow.getByText('market', { exact: true })).toBeVisible()
+
+  // The same data shows on the Night planner.
+  await openApp(page, '/night')
+  await expect(page.getByRole('list', { name: 'Yarının yapılacakları' }).getByText('Rapor yaz')).toBeVisible()
+  await openApp(page, '/')
+
+  // The clock passes midnight: tomorrow's items are due and the Yarın section is gone.
+  await page.clock.fastForward('11:00:00')
+  await page.reload()
+  await expect(open.getByText('Rapor yaz')).toBeVisible()
+  await expect(open.getByText('market', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Yarın · / })).toBeHidden()
+  expect(errors).toEqual([])
+})
+
+test('the Yarın section starts collapsed when it has more than three items', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-10T14:00:00+01:00') })
+  await openApp(page)
+  const input = page.getByRole('textbox', { name: 'Ne yapacaksın?' })
+  for (const t of ['a', 'b', 'c', 'd']) {
+    await input.fill(`yarın ${t}`)
+    await input.press('Enter')
+  }
+  await expect(page.getByRole('button', { name: /^Yarın · 4$/ })).toBeVisible()
+  await page.reload()
+  const header = page.getByRole('button', { name: /^Yarın · 4$/ })
+  await expect(header).toHaveAttribute('aria-expanded', 'false')
+  await header.click()
+  await expect(page.getByRole('list', { name: 'Yarının yapılacakları' }).getByRole('listitem')).toHaveCount(4)
 })

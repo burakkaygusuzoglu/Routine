@@ -30,7 +30,7 @@ export function TomorrowPlanner({ today }: { today: DateKey }) {
         tone="night"
         label="Yarın için ne yapacaksın?"
         placeholder="Yarın ne yapacaksın?"
-        onAdd={(text) => actions.add(text, tomorrow)}
+        onAdd={(text) => actions.addPlanned(text, 'tomorrow', today)}
       />
       {planned.length > 0 ? (
         <ul aria-label="Yarının yapılacakları" className={`m-0 flex list-none flex-col divide-y p-0 ${c.divide}`}>

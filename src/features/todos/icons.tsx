@@ -29,3 +29,9 @@ export const TrashIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12h9.4l.8-12M10 11v5M14 11v5" />
   </Stroke>
 )
+
+export const ChevronIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Stroke width={18} height={18} {...p}>
+    <path d="M6 9l6 6 6-6" />
+  </Stroke>
+)
