@@ -14,7 +14,7 @@ export function streakEndedText(best: number): string {
 /** "Seri 12 gün · En iyi 21" for cards; kind wording when there is no running streak. */
 export function streakCardText(info: StreakInfo): string {
   if (info.current > 0) return `Seri ${info.current} gün · En iyi ${info.best}`
-  if (info.best > 0) return `Seri durdu · en iyi ${info.best} gün`
+  if (info.best > 0) return `Seri durdu · En iyi ${info.best}`
   return 'Henüz seri yok'
 }
 

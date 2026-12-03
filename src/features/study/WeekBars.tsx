@@ -66,7 +66,7 @@ export function StudyBars({ days, targetMs, today, label }: { days: DayBar[]; ta
           <span aria-hidden="true" className="flex min-h-8 items-end text-balance text-center text-caption leading-tight text-muted tabular-nums">
             {d.ms > 0 && !d.future ? formatShort(d.ms) : '·'}
           </span>
-          <div aria-hidden="true" className="relative flex h-24 w-full items-end overflow-hidden rounded-cell bg-raised">
+          <div aria-hidden="true" className={`relative flex h-24 w-full items-end overflow-hidden rounded-cell bg-raised ${d.future ? 'opacity-50' : ''}`}>
             {!d.future && <div className={`w-full ${barTone(d.ms, targetMs)}`} style={{ height: d.ms > 0 ? pct(d.ms) : '100%' }} />}
             <div className="absolute inset-x-0 border-t border-dashed border-text/70" style={{ bottom: pct(targetMs) }} />
           </div>

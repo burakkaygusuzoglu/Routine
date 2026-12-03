@@ -17,7 +17,7 @@ describe('streak copy', () => {
   })
   it('card text', () => {
     expect(streakCardText(info({ current: 12, best: 21, state: 'active' }))).toBe('Seri 12 gün · En iyi 21')
-    expect(streakCardText(info({ best: 9, state: 'ended' }))).toBe('Seri durdu · en iyi 9 gün')
+    expect(streakCardText(info({ best: 9, state: 'ended' }))).toBe('Seri durdu · En iyi 9')
     expect(streakCardText(info({}))).toBe('Henüz seri yok')
   })
   it('has no sentence without a streak history', () => {
