@@ -121,11 +121,28 @@ export interface FocusSession {
 }
 
 /** Faz 3: thought parking lot. */
+/**
+ * Notes table rows. Plain notes are "park edilen düşünceler" (focus and night mode).
+ * Rows with kind 'todo' are to-do items ("Yapılacaklar"); they share the table so no
+ * schema change is needed for the synced database.
+ */
 export interface Note {
   id: string
   text: string
   createdAt: string
+  /** 'todo' for to-do items; absent for plain notes. */
+  kind?: 'todo'
+  /** To-do: ticked. */
+  done?: boolean
+  /** To-do: ISO time it was ticked, null when open. */
+  doneAt?: string | null
+  /** To-do: the day it was planned for. Open items stay visible on later days until ticked. */
+  date?: DateKey
+  /** To-do: manual order, ascending. */
+  order?: number
 }
+
+export type Todo = Note & { kind: 'todo'; done: boolean; doneAt: string | null; date: DateKey; order: number }
 
 export interface Backup {
   app: 'routine'

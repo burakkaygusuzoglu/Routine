@@ -243,6 +243,15 @@ function validateNote(raw: unknown, i: number): Note {
     id: id(n.id, w),
     text: str(n.text, w, 'text', MAX_LONG, { empty: true }),
     createdAt: iso(n.createdAt, w, 'createdAt'),
+    ...(n.kind === 'todo'
+      ? {
+          kind: 'todo' as const,
+          done: n.done === true,
+          doneAt: nullable(n.doneAt ?? null, (v) => iso(v, w, 'doneAt')),
+          date: dateKey(n.date, w, 'date'),
+          order: int(n.order ?? 0, w, 'order', 0, 1_000_000_000),
+        }
+      : {}),
   }
 }
 

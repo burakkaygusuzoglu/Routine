@@ -1,4 +1,4 @@
-import type { Backup, Completion, CompletionStatus, DateKey, DayLog, FocusSession, Note, Routine, Settings } from '../domain/types'
+import type { Backup, Completion, CompletionStatus, DateKey, DayLog, FocusSession, Note, Routine, Settings, Todo } from '../domain/types'
 import { stripCloudFields, validateBackup } from './backupValidate'
 import { db as defaultDb, type RoutineDB } from './db'
 import { DEFAULT_SETTINGS, seedRoutines } from './seed'
@@ -42,7 +42,17 @@ export interface RoutineStore {
   saveFocusSession(session: FocusSession): Promise<void>
 
   /** Thought parking lot, newest first. */
+  /** Plain notes only (to-do items are excluded). */
   listNotes(): Promise<Note[]>
+  /** Every to-do item, open and done, by order then creation. */
+  listTodos(): Promise<Todo[]>
+  /** Adds a to-do at the end of the list. */
+  addTodo(text: string, date: DateKey): Promise<Todo>
+  /** Atomic field-level change of one to-do (no-op when it no longer exists). */
+  updateTodo(id: string, change: (todo: Todo) => Todo): Promise<void>
+  /** Puts a to-do back exactly as it was (undo after delete). */
+  restoreTodo(todo: Todo): Promise<void>
+  deleteTodos(ids: string[]): Promise<void>
   saveNote(note: Note): Promise<void>
   deleteNote(id: string): Promise<void>
 
@@ -181,7 +191,35 @@ export function createStore(db: RoutineDB = defaultDb): RoutineStore {
     },
 
     async listNotes() {
-      return (await db.notes.orderBy('createdAt').toArray()).reverse()
+      return (await db.notes.orderBy('createdAt').toArray()).reverse().filter((n) => n.kind !== 'todo')
+    },
+    async listTodos() {
+      const rows = (await db.notes.toArray()).filter((n): n is Todo => n.kind === 'todo')
+      return rows.sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt))
+    },
+    async addTodo(text, date) {
+      return db.transaction('rw', db.notes, async () => {
+        const todos = (await db.notes.toArray()).filter((n) => n.kind === 'todo')
+        const order = todos.reduce((max, t) => Math.max(max, t.order ?? 0), 0) + 1
+        const todo: Todo = { id: crypto.randomUUID(), kind: 'todo', text, createdAt: new Date().toISOString(), done: false, doneAt: null, date, order }
+        await db.notes.put(todo)
+        return todo
+      })
+    },
+    async updateTodo(id, change) {
+      await db.transaction('rw', db.notes, async () => {
+        const row = await db.notes.get(id)
+        if (!row || row.kind !== 'todo') return
+        const before = row as Todo
+        const patch = changedFields<Todo>(before, { ...change(before), id, kind: 'todo' })
+        if (Object.keys(patch).length) await db.notes.update(id, patch)
+      })
+    },
+    async restoreTodo(todo) {
+      await db.notes.put(todo)
+    },
+    async deleteTodos(ids) {
+      await db.notes.bulkDelete(ids)
     },
     async saveNote(note) {
       await db.notes.put(note)

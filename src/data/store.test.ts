@@ -124,4 +124,23 @@ describe('RoutineStore', () => {
     expect(st.targetWake).toBe('06:45')
     expect(st.timeZone).toBe('Europe/Skopje')
   })
+
+  it('keeps to-do items apart from plain notes and updates them field by field', async () => {
+    await store.saveNote({ id: 'n1', text: 'park', createdAt: '2026-12-01T10:00:00.000Z' })
+    const a = await store.addTodo('Market', '2026-12-03')
+    const b = await store.addTodo('ACP lab', '2026-12-03')
+    expect((await store.listNotes()).map((n) => n.id)).toEqual(['n1'])
+    expect((await store.listTodos()).map((t) => t.text)).toEqual(['Market', 'ACP lab'])
+    expect(b.order).toBeGreaterThan(a.order)
+    await Promise.all([
+      store.updateTodo(a.id, (t) => ({ ...t, done: true, doneAt: '2026-12-04T07:00:00.000Z' })),
+      store.updateTodo(a.id, (t) => ({ ...t, text: 'Market alışverişi' })),
+    ])
+    const [first] = await store.listTodos()
+    expect(first).toMatchObject({ text: 'Market alışverişi', done: true, date: '2026-12-03' })
+    await store.deleteTodos([a.id])
+    expect((await store.listTodos()).map((t) => t.id)).toEqual([b.id])
+    await store.restoreTodo(first)
+    expect(await store.listTodos()).toHaveLength(2)
+  })
 })
