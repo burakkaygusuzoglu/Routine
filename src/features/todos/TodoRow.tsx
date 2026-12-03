@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode } from 'react'
-import { CheckIcon } from '../../ui'
+import { DrawCheck, markTickPress } from '../../ui/CheckCircle'
 import { TrashIcon } from './icons'
 import { TONES, type Tone } from './tones'
 import type { Todo } from '../../domain/types'
@@ -17,8 +17,6 @@ interface Props {
   moveLabel?: string
   onMove?: () => void
   editing: boolean
-  /** Play the pop animation: this row was just ticked. */
-  popped?: boolean
   onToggle: () => void
   onEdit: () => void
   onCommit: (text: string) => void
@@ -27,7 +25,7 @@ interface Props {
 }
 
 /** One to-do: round tick, text (tap to edit in place), optional tag and delete. */
-export function TodoRow({ todo, tone = 'day', tag, showTick = true, glyph, moveLabel, onMove, editing, popped, onToggle, onEdit, onCommit, onCancel, onDelete }: Props) {
+export function TodoRow({ todo, tone = 'day', tag, showTick = true, glyph, moveLabel, onMove, editing, onToggle, onEdit, onCommit, onCancel, onDelete }: Props) {
   const c = TONES[tone]
   const textId = useId()
   const done = todo.done
@@ -67,14 +65,15 @@ export function TodoRow({ todo, tone = 'day', tag, showTick = true, glyph, moveL
           role="checkbox"
           aria-checked={done}
           aria-label={todo.text}
-          onClick={onToggle}
+          onClick={() => {
+            markTickPress(!done)
+            onToggle()
+          }}
           className={`group flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${c.focus}`}
         >
           {done ? (
-            <span
-              className={`flex size-[28px] items-center justify-center rounded-full ${c.fill} ${popped ? 'transition-[scale,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] starting:scale-50 starting:opacity-0 motion-reduce:transition-none' : ''}`}
-            >
-              <CheckIcon width={17} height={17} strokeWidth={3} />
+            <span className={`flex size-[28px] items-center justify-center rounded-full ${c.fill}`}>
+              <DrawCheck size={17} strokeWidth={3} />
             </span>
           ) : (
             <span

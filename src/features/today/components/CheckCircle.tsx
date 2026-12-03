@@ -1,4 +1,5 @@
 import { ROUTINE_COLORS, type RoutineColor } from '../../../design/palette'
+import { DrawCheck, markTickPress } from '../../../ui/CheckCircle'
 
 interface Props {
   state: 'full' | 'min' | 'pending'
@@ -7,22 +8,23 @@ interface Props {
   onPress: () => void
 }
 
-/** 44 px check button. Local copy of the package 1 component with the same props. */
+/** 44 px check button. Local copy of the shared component with the same props (and aria-pressed). */
 export function CheckCircle({ state, color, label, onPress }: Props) {
   const c = ROUTINE_COLORS[color]
   return (
     <button
       type="button"
-      onClick={onPress}
+      onClick={() => {
+        markTickPress(state === 'pending')
+        onPress()
+      }}
       aria-label={label}
       aria-pressed={state !== 'pending'}
       className="flex size-11 shrink-0 items-center justify-center"
     >
       {state === 'full' ? (
         <span className="flex size-[30px] items-center justify-center rounded-full" style={{ background: c }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-on-accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
-          </svg>
+          <DrawCheck size={16} strokeWidth={3} color="var(--color-on-accent)" />
         </span>
       ) : (
         <span
