@@ -1,6 +1,7 @@
 import { addDays, fromDateKey, weekdayIndex } from '../../../domain/date'
 import { ROUTINE_COLORS, minTone, type RoutineColor } from '../../../design/palette'
 import type { CellState } from '../../../domain/streak'
+import { JOKER_BADGE } from '../streakCopy'
 
 const HEADERS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
 const STATE_LABEL: Record<CellState, string> = {
@@ -17,9 +18,13 @@ interface MonthCalendarProps {
   cells: CellState[]
   color: RoutineColor
   today: string
+  /** Missed days the weekly joker forgave: drawn with a subtle dashed outline. */
+  jokerDays?: string[]
 }
 
-export function MonthCalendar({ monthStart, cells, color, today }: MonthCalendarProps) {
+export function MonthCalendar({ monthStart, cells, color, today, jokerDays = [] }: MonthCalendarProps) {
+  const jokers = new Set(jokerDays)
+  const anyJoker = cells.some((_, i) => jokers.has(addDays(monthStart, i)))
   const base = ROUTINE_COLORS[color]
   const title = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(fromDateKey(monthStart))
   const lead = weekdayIndex(monthStart)
@@ -37,28 +42,45 @@ export function MonthCalendar({ monthStart, cells, color, today }: MonthCalendar
         ))}
         {cells.map((state, i) => {
           const date = addDays(monthStart, i)
-          const style =
+          const isToday = date === today
+          const joker = jokers.has(date)
+          const fill =
             state === 'full'
               ? { backgroundColor: base }
               : state === 'min'
                 ? { backgroundColor: minTone(color) }
-                : state === 'pending'
-                  ? { boxShadow: `inset 0 0 0 1.5px ${base}` }
-                  : undefined
+                : undefined
+          // Today gets a text-colour ring (over any fill); a pending today keeps its routine ring inside it.
+          const shadow = isToday
+            ? state === 'pending'
+              ? `inset 0 0 0 2px var(--color-text), inset 0 0 0 4px ${base}`
+              : 'inset 0 0 0 2px var(--color-text)'
+            : state === 'pending'
+              ? `inset 0 0 0 1.5px ${base}`
+              : undefined
+          const style = shadow ? { ...fill, boxShadow: shadow } : fill
           return (
             <li
               key={date}
               style={style}
               className={`flex aspect-square items-center justify-center rounded-cell text-footnote ${
                 state === 'empty' ? 'bg-empty text-muted' : state === 'full' ? 'text-on-accent' : 'text-text'
-              } ${date === today ? 'font-bold' : ''}`}
+              } ${isToday ? 'font-bold' : ''} ${joker ? 'outline-1 -outline-offset-1 outline-dashed outline-muted' : ''}`}
             >
               {i + 1}
+              {isToday && <span className="sr-only">, bugün</span>}
               {STATE_LABEL[state] && <span className="sr-only">, {STATE_LABEL[state]}</span>}
+              {joker && <span className="sr-only">, {JOKER_BADGE}</span>}
             </li>
           )
         })}
       </ul>
+      {anyJoker && (
+        <p className="m-0 mt-2 flex items-center gap-2 text-caption text-muted">
+          <span aria-hidden="true" className="size-3 rounded-cell bg-empty outline-1 -outline-offset-1 outline-dashed outline-muted" />
+          Kesikli çerçeve: {JOKER_BADGE}
+        </p>
+      )}
     </section>
   )
 }

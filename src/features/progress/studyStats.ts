@@ -121,6 +121,8 @@ export interface WeekStudy {
   /** 7 x the default daily target. */
   targetMs: number
   daysHit: number
+  /** The seven days of the week with their studied time. */
+  days: StudyDayStat[]
   top: SubjectTotal | null
 }
 
@@ -133,6 +135,7 @@ export function weekStudy(logs: DayLog[], start: DateKey, now: number, defaultTa
     totalMs: sum(days),
     targetMs: 7 * defaultTargetMin * MIN_MS,
     daysHit: days.filter((d) => d.hit).length,
+    days,
     top: topSubject(inWeek),
   }
 }

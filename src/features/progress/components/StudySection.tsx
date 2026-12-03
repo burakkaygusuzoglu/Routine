@@ -1,5 +1,6 @@
 import { shortDate } from '../../weekly/logic'
 import { formatShort } from '../../study/logic'
+import { StudyBarKey } from '../../study/WeekBars'
 import type { StudyReport } from '../studyStats'
 import { Card } from '../../../ui'
 
@@ -43,20 +44,25 @@ export function StudySection({ report, today }: { report: StudyReport; today: st
               {report.days.map((d) => (
                 <div
                   key={d.date}
-                  className={`min-w-0 flex-1 rounded-t-cell ${d.hit ? 'bg-accent-graphic' : 'bg-accent-graphic/60'}`}
-                  style={{ height: pct(d.ms) }}
+                  className={`min-w-0 flex-1 rounded-t-cell ${d.hit ? 'bg-accent-graphic' : d.ms > 0 ? 'bg-accent-graphic/45' : 'bg-empty'}`}
+                  style={{ height: d.ms > 0 ? pct(d.ms) : '3px' }}
                 />
               ))}
-              <div className="absolute inset-x-0 border-t border-dashed border-text/60" style={{ bottom: pct(targetMs) }} />
+              <div className="absolute inset-x-0 border-t border-dashed border-text/70" style={{ bottom: pct(targetMs) }} />
             </div>
             <div className="mt-1 flex justify-between text-caption text-muted" aria-hidden="true">
               <span>{shortDate(first.date)}</span>
               <span className="font-bold text-text">Bugün</span>
             </div>
-            <p className="mt-1 text-footnote text-muted">Kesikli çizgi: günlük hedef ({formatShort(targetMs)}).</p>
+            <div className="mt-2">
+              <StudyBarKey targetMs={targetMs} />
+            </div>
             <ul className="sr-only" aria-label="Günlere göre çalışma süresi">
               {report.days.map((d) => (
-                <li key={d.date}>{d.date === today ? `Bugün: ${formatShort(d.ms)}` : dayText(d.date, d.ms)}</li>
+                <li key={d.date}>
+                  {d.date === today ? `Bugün: ${formatShort(d.ms)}` : dayText(d.date, d.ms)}
+                  {d.hit ? ', hedefe ulaşıldı' : ''}
+                </li>
               ))}
             </ul>
           </div>

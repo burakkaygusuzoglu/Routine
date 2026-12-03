@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestStreak, cellStates, completionRate, currentStreak, weekSummary } from './streak'
+import { bestStreak, cellStates, completionRate, currentStreak, evaluateStreak, streakInfo, weekSummary } from './streak'
 import type { Completion, CompletionStatus, DateKey, Routine } from './types'
 
 // 2026-11-14 is a Saturday.
@@ -39,17 +39,24 @@ describe('currentStreak', () => {
     const c = [comp('2026-11-14', 'min'), comp('2026-11-13')]
     expect(currentStreak(routine(), c, TODAY)).toBe(2)
   })
-  it('stops at a gap', () => {
-    const c = [comp('2026-11-13'), comp('2026-11-11')]
-    expect(currentStreak(routine(), c, TODAY)).toBe(1)
+  it('stops at a second gap in the same week', () => {
+    // Mon 9 and Tue 10 were missed before any streak existed (no joker spent), so 11-13 count.
+    const c = [comp('2026-11-13'), comp('2026-11-12'), comp('2026-11-11')]
+    expect(currentStreak(routine(), c, TODAY)).toBe(3)
+    const gap = [comp('2026-11-13'), comp('2026-11-11')] // 12 forgiven, 10 breaks
+    expect(currentStreak(routine(), gap, TODAY)).toBe(2)
+    const two = [comp('2026-11-13'), comp('2026-11-10')] // 12 forgiven, 11 breaks
+    expect(currentStreak(routine(), two, TODAY)).toBe(1)
   })
   it('counts min as done', () => {
     const c = [comp('2026-11-13', 'min'), comp('2026-11-12', 'full')]
     expect(currentStreak(routine(), c, TODAY)).toBe(2)
   })
-  it('breaks on skipped', () => {
+  it('treats skipped as a miss: the first is forgiven, the second breaks', () => {
     const c = [comp('2026-11-13'), comp('2026-11-12', 'skipped'), comp('2026-11-11')]
-    expect(currentStreak(routine(), c, TODAY)).toBe(1)
+    expect(currentStreak(routine(), c, TODAY)).toBe(2)
+    const two = [comp('2026-11-13'), comp('2026-11-12', 'skipped'), comp('2026-11-11', 'skipped'), comp('2026-11-10')]
+    expect(currentStreak(routine(), two, TODAY)).toBe(1)
   })
   it('skips over unscheduled days', () => {
     // Mon/Wed/Fri only. Fri 13th, Wed 11th, Mon 9th done; Sat/Thu/Tue are off.
@@ -82,9 +89,12 @@ describe('bestStreak', () => {
   it('lets a pending today extend but not break a run', () => {
     expect(bestStreak(routine(), [comp('2026-11-12'), comp('2026-11-13')], TODAY)).toBe(2)
   })
-  it('skipped breaks and min counts', () => {
+  it('skipped is forgiven once per week, min counts', () => {
+    // Week Nov 2-8: 2 skipped (joker), 3 min, 4 done, then 5 missed again and breaks.
     const c = [comp('2026-11-01'), comp('2026-11-02', 'skipped'), comp('2026-11-03', 'min'), comp('2026-11-04')]
-    expect(bestStreak(routine(), c, TODAY)).toBe(2)
+    expect(bestStreak(routine(), c, TODAY)).toBe(3)
+    const two = [...c, comp('2026-11-06')]
+    expect(bestStreak(routine(), two, TODAY)).toBe(3)
   })
   it('skips unscheduled days', () => {
     const r = routine({ days: [0, 2, 4] })
@@ -94,6 +104,129 @@ describe('bestStreak', () => {
   it('does not break before creation', () => {
     const r = routine({ createdAt: new Date(2026, 10, 10, 8).toISOString() })
     expect(bestStreak(r, [comp('2026-11-10'), comp('2026-11-11')], TODAY)).toBe(2)
+  })
+})
+
+// Week Mon 2026-11-02 .. Sun 2026-11-08, previous week ends Sun 2026-11-01.
+const days = (spec: Record<DateKey, 'd' | 'm' | '-'>): { date: DateKey; kind: 'done' | 'miss' | 'off' }[] =>
+  Object.entries(spec).map(([date, k]) => ({ date, kind: k === 'd' ? 'done' : k === 'm' ? 'miss' : 'off' }))
+
+describe('evaluateStreak (weekly joker)', () => {
+  it('forgives the first miss of a week and shows joker state', () => {
+    const info = evaluateStreak(days({ '2026-11-09': 'd', '2026-11-10': 'm', '2026-11-11': 'd' }), '2026-11-11')
+    expect(info).toEqual({ current: 2, best: 2, jokerDays: ['2026-11-10'], jokerUsed: true, state: 'joker' })
+  })
+  it('breaks on the second miss of the same week', () => {
+    const info = evaluateStreak(
+      days({ '2026-11-09': 'd', '2026-11-10': 'm', '2026-11-11': 'd', '2026-11-12': 'm', '2026-11-13': 'd' }),
+      TODAY,
+    )
+    expect(info.current).toBe(1)
+    expect(info.best).toBe(2)
+    expect(info.jokerDays).toEqual(['2026-11-10'])
+  })
+  it('gives a fresh joker every Monday', () => {
+    const info = evaluateStreak(
+      days({
+        '2026-11-06': 'd', // Fri
+        '2026-11-07': 'm', // Sat: joker of week Nov 2-8
+        '2026-11-08': 'd', // Sun
+        '2026-11-09': 'm', // Mon: joker of the new week
+        '2026-11-10': 'd',
+      }),
+      '2026-11-10',
+    )
+    expect(info.current).toBe(3)
+    expect(info.jokerDays).toEqual(['2026-11-07', '2026-11-09'])
+  })
+  it('does not carry a joker across Sunday to Monday as a second miss', () => {
+    // Sunday miss (joker) then Monday miss: different weeks, both forgiven.
+    const info = evaluateStreak(days({ '2026-11-06': 'd', '2026-11-08': 'm', '2026-11-09': 'm', '2026-11-10': 'd' }), '2026-11-10')
+    expect(info.current).toBe(2)
+    expect(info.jokerDays).toEqual(['2026-11-08', '2026-11-09'])
+  })
+  it('ignores a pending today and never spends a joker on it', () => {
+    const info = evaluateStreak(days({ '2026-11-12': 'd', '2026-11-13': 'd', [TODAY]: 'm' }), TODAY)
+    expect(info).toMatchObject({ current: 2, jokerDays: [], jokerUsed: false, state: 'active' })
+  })
+  it('still lets a joker be used yesterday while today is pending', () => {
+    const info = evaluateStreak(days({ '2026-11-12': 'd', '2026-11-13': 'm', [TODAY]: 'm' }), TODAY)
+    expect(info).toMatchObject({ current: 1, jokerDays: ['2026-11-13'], jokerUsed: true, state: 'joker' })
+  })
+  it('does not spend a joker while no streak is running', () => {
+    // Mon missed with nothing to protect, Tue done, Wed missed: Wed is still forgiven.
+    const info = evaluateStreak(days({ '2026-11-09': 'm', '2026-11-10': 'd', '2026-11-11': 'm', '2026-11-12': 'd' }), '2026-11-12')
+    expect(info.current).toBe(2)
+    expect(info.jokerDays).toEqual(['2026-11-11'])
+  })
+  it('skips off days without using the joker', () => {
+    const info = evaluateStreak(days({ '2026-11-09': 'd', '2026-11-10': '-', '2026-11-11': 'd', '2026-11-12': '-', '2026-11-13': 'd' }), TODAY)
+    expect(info).toMatchObject({ current: 3, jokerDays: [] })
+  })
+  it('ended: no running streak but a best', () => {
+    const info = evaluateStreak(
+      days({ '2026-11-09': 'd', '2026-11-10': 'd', '2026-11-11': 'd', '2026-11-12': 'm', '2026-11-13': 'm' }),
+      TODAY,
+    )
+    expect(info).toMatchObject({ current: 0, best: 3, state: 'ended' })
+  })
+  it('none: nothing done yet', () => {
+    expect(evaluateStreak(days({ '2026-11-13': 'm' }), TODAY)).toMatchObject({ current: 0, best: 0, state: 'none' })
+    expect(evaluateStreak([], TODAY).state).toBe('none')
+  })
+  it('jokerUsed only refers to the week of today', () => {
+    const info = evaluateStreak(days({ '2026-11-03': 'd', '2026-11-04': 'm', '2026-11-05': 'd', '2026-11-10': 'd' }), '2026-11-10')
+    expect(info.jokerDays).toEqual(['2026-11-04'])
+    expect(info.jokerUsed).toBe(false)
+    expect(info.state).toBe('active')
+  })
+  it('ignores days after today', () => {
+    const info = evaluateStreak(days({ '2026-11-13': 'd', '2026-11-15': 'm', '2026-11-16': 'm' }), TODAY)
+    expect(info.current).toBe(1)
+  })
+  it('best is never below current', () => {
+    const info = evaluateStreak(days({ '2026-11-12': 'd', '2026-11-13': 'd', [TODAY]: 'd' }), TODAY)
+    expect(info).toMatchObject({ current: 3, best: 3 })
+  })
+})
+
+describe('streakInfo (routine)', () => {
+  it('exposes best alongside current with the joker applied', () => {
+    // Old run Nov 2,3,(4 missed = joker),5,6; then Nov 7,8 missed breaks; 9..13 -> 12 forgiven.
+    const c = [
+      comp('2026-11-02'), comp('2026-11-03'), comp('2026-11-05'), comp('2026-11-06'),
+      comp('2026-11-09'), comp('2026-11-10'), comp('2026-11-11'), comp('2026-11-13'),
+    ]
+    const info = streakInfo(routine(), c, TODAY)
+    expect(info.best).toBe(4)
+    expect(info.current).toBe(4)
+    expect(info.jokerUsed).toBe(true)
+    expect(info.jokerDays).toEqual(['2026-11-04', '2026-11-12'])
+  })
+  it('counts min as done', () => {
+    const c = [comp('2026-11-12', 'min'), comp('2026-11-13', 'min')]
+    expect(streakInfo(routine(), c, TODAY)).toMatchObject({ current: 2, jokerDays: [] })
+  })
+  it('does not forgive days before the routine existed', () => {
+    const r = routine({ createdAt: new Date(2026, 10, 12, 8).toISOString() })
+    const info = streakInfo(r, [comp('2026-11-12'), comp('2026-11-13')], TODAY)
+    expect(info).toMatchObject({ current: 2, jokerDays: [], state: 'active' })
+  })
+  it('only scheduled days can be missed', () => {
+    // Mon/Wed/Fri: Mon 9 done, Wed 11 missed (joker), Fri 13 done. Tue/Thu are off.
+    const r = routine({ days: [0, 2, 4] })
+    const info = streakInfo(r, [comp('2026-11-09'), comp('2026-11-13')], TODAY)
+    expect(info).toMatchObject({ current: 2, jokerDays: ['2026-11-11'] })
+  })
+  it('a Sunday-only routine gets a joker per week', () => {
+    const r = routine({ days: [6] })
+    const c = [comp('2026-10-25'), comp('2026-11-08')] // Nov 1 missed (its week joker)
+    const info = streakInfo(r, c, TODAY)
+    expect(info).toMatchObject({ current: 2, jokerDays: ['2026-11-01'] })
+  })
+  it('today done after a joker keeps the streak running', () => {
+    const c = [comp('2026-11-12'), comp('2026-11-14')]
+    expect(streakInfo(routine(), c, TODAY)).toMatchObject({ current: 2, jokerDays: ['2026-11-13'], state: 'joker' })
   })
 })
 

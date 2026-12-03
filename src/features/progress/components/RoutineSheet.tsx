@@ -1,6 +1,7 @@
 import { Sheet } from '../../../ui'
 import { MonthCalendar } from './MonthCalendar'
-import type { CellState } from '../../../domain/streak'
+import type { CellState, StreakInfo } from '../../../domain/streak'
+import { streakSentence } from '../streakCopy'
 import type { Routine } from '../../../domain/types'
 import { fromDateKey } from '../../../domain/date'
 import { ROUTINE_COLORS } from '../../../design/palette'
@@ -10,6 +11,8 @@ interface RoutineSheetProps {
   routine: Routine | null
   onClose: () => void
   best: number
+  /** Joker state and joker days; adds the streak sentence and the calendar markers. */
+  info?: StreakInfo
   /** 0..1 over the last 12 weeks. */
   rate: number
   monthStart: string
@@ -20,7 +23,7 @@ interface RoutineSheetProps {
   onEdit?: () => void
 }
 
-export function RoutineSheet({ routine, onClose, best, rate, monthStart, monthCells, today, milestones = [], onEdit }: RoutineSheetProps) {
+export function RoutineSheet({ routine, onClose, best, info, rate, monthStart, monthCells, today, milestones = [], onEdit }: RoutineSheetProps) {
   return (
     <Sheet variant="card" open={routine !== null} onClose={onClose} title={routine?.name ?? ''}>
       {routine && (
@@ -44,6 +47,7 @@ export function RoutineSheet({ routine, onClose, best, rate, monthStart, monthCe
               <dd className="text-title font-bold">%{Math.round(rate * 100)}</dd>
             </div>
           </dl>
+          {info && streakSentence(info) && <p className="m-0 text-footnote text-muted">{streakSentence(info)}</p>}
           <section aria-labelledby="milestones-title">
             <h3 id="milestones-title" className="mb-2 text-headline font-semibold">
               Rozetler
@@ -65,7 +69,7 @@ export function RoutineSheet({ routine, onClose, best, rate, monthStart, monthCe
               </ul>
             )}
           </section>
-          <MonthCalendar monthStart={monthStart} cells={monthCells} color={routine.color} today={today} />
+          <MonthCalendar monthStart={monthStart} cells={monthCells} color={routine.color} today={today} jokerDays={info?.jokerDays} />
         </div>
       )}
     </Sheet>

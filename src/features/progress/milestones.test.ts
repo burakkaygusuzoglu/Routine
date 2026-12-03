@@ -83,4 +83,12 @@ describe('reachedMilestones', () => {
     expect(got.map((m) => m.days)).toEqual([7, 21, 30, 66, 100])
     expect(got[4].date).toBe('2026-04-10')
   })
+  it('bridges a single missed day per week (joker) but not two', () => {
+    // 2026-11-02 is a Monday. Done Mon-Tue, Wed missed (joker), done Thu-Sun = 6 done days, then Mon 9 = 7th.
+    const c = [...run('2026-11-02', 2), ...run('2026-11-05', 5)]
+    expect(reachedMilestones(routine(), [...c, comp('2026-11-09')], '2026-11-09')).toEqual([{ days: 7, date: '2026-11-09' }])
+    // Two misses in one week break the run before it reaches 7.
+    const broken = [comp('2026-11-02'), comp('2026-11-05'), ...run('2026-11-06', 4)]
+    expect(reachedMilestones(routine(), broken, '2026-11-09')).toEqual([])
+  })
 })

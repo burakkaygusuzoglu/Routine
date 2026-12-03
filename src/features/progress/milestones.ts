@@ -1,4 +1,5 @@
-import { addDays, isScheduled, toDateKey } from '../../domain/date'
+import { toDateKey } from '../../domain/date'
+import { evaluateStreak, routineStreakDays } from '../../domain/streak'
 import type { Completion, DateKey, Routine } from '../../domain/types'
 
 /** Streak lengths (in scheduled days) that are worth a small celebration. */
@@ -31,30 +32,21 @@ export interface ReachedMilestone {
 
 /**
  * Milestones the routine's best streak has reached, each with the day it was
- * first reached. Uses the same rules as `bestStreak`: only scheduled days count,
- * unscheduled days are skipped over, and a scheduled today that is not done yet
- * does not break a run.
+ * first reached. Uses the same rules as `bestStreak`, weekly joker included: only
+ * scheduled days count, unscheduled days are skipped over, the first miss of a
+ * week is forgiven, and a scheduled today that is not done yet does not break a run.
  */
 export function reachedMilestones(routine: Routine, completions: Completion[], today: DateKey): ReachedMilestone[] {
-  const done = new Set<DateKey>()
+  const status = new Map<DateKey, Completion['status']>()
   let first = toDateKey(new Date(routine.createdAt))
   for (const c of completions) {
-    if (c.routineId !== routine.id || (c.status !== 'full' && c.status !== 'min')) continue
-    done.add(c.date)
-    if (c.date < first) first = c.date
+    if (c.routineId !== routine.id) continue
+    status.set(c.date, c.status)
+    if ((c.status === 'full' || c.status === 'min') && c.date < first) first = c.date
   }
   const reached: ReachedMilestone[] = []
-  let run = 0
-  for (let day = first; day <= today; day = addDays(day, 1)) {
-    if (!isScheduled(routine, day)) continue
-    if (done.has(day)) {
-      run++
-      if (reached.length < MILESTONES.length && run === MILESTONES[reached.length]) {
-        reached.push({ days: run, date: day })
-      }
-    } else if (day !== today) {
-      run = 0
-    }
-  }
+  evaluateStreak(routineStreakDays(routine, (d) => status.get(d), today, first), today, (run, date) => {
+    if (reached.length < MILESTONES.length && run === MILESTONES[reached.length]) reached.push({ days: run, date })
+  })
   return reached
 }
