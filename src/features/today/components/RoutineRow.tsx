@@ -14,6 +14,8 @@ interface Props {
   isNext: boolean
   /** Scheduled yesterday, not done, still pending today. */
   missed?: boolean
+  /** Kind line to show when `missed` (joker / ended / plain). */
+  missedText?: string
   onCheck: () => void
   onOpen: () => void
 }
@@ -31,7 +33,7 @@ function subtitle(routine: Routine, status: CompletionStatus | undefined): strin
   }
 }
 
-export function RoutineRow({ routine, time, status, cells, streak, isNext, missed = false, onCheck, onOpen }: Props) {
+export function RoutineRow({ routine, time, status, cells, streak, isNext, missed = false, missedText = MISSED_LINE, onCheck, onOpen }: Props) {
   const color = ROUTINE_COLORS[routine.color]
   /** Same hue, darker in the light theme: for text and icons. */
   const ink = routineInk(routine.color)
@@ -62,7 +64,7 @@ export function RoutineRow({ routine, time, status, cells, streak, isNext, misse
           <span className="block truncate text-body font-semibold">{routine.name}</span>
           {showMissed ? (
             <span className="block text-footnote" style={{ color: ink }}>
-              {time ?? 'Gün sonu'} · {MISSED_LINE}
+              {time ?? 'Gün sonu'} · {missedText}
             </span>
           ) : (
             <span className="block truncate text-footnote text-muted">

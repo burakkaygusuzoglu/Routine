@@ -25,7 +25,7 @@ import { WeekStrip } from './components/WeekStrip'
 import type { CellState } from './components/DayDots'
 import { completedJustNow, lastCelebrated, markCelebrated, shouldCelebrate, type Progress } from './celebration'
 import { focusPath, morningNote, showNightEntry } from './entries'
-import { missedYesterday } from './missed'
+import { missedYesterday, missedLine } from './missed'
 import { LOOKBACK_DAYS, doneKey, routineStreak, toDoneMap } from './streak'
 import { loadView, saveView, type TodayView } from './timeline'
 import { useNowMinutes } from './useNowMinutes'
@@ -218,6 +218,7 @@ export function TodayPage() {
               streak={routineStreak(r, done, today)}
               isNext={next?.id === r.id}
               missed={missedYesterday(r, done, today)}
+              missedText={missedLine(r, done, today)}
               onCheck={() => void set(r, isDone(status) ? null : 'full')}
               onOpen={() => setActionFor(r)}
             />
