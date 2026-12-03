@@ -81,7 +81,11 @@ export function TodoCard({ today }: { today: DateKey }) {
         <TodoInput
           label={day === 'today' ? 'Ne yapacaksın?' : 'Yarın ne yapacaksın?'}
           placeholder={day === 'today' ? 'Ne yapacaksın?' : 'Yarın ne yapacaksın?'}
-          onAdd={(text) => actions.addPlanned(text, day, today, true)}
+          onAdd={(text) => {
+            // Keep the Yarın list open after adding to it, so the new item stays in view.
+            if (day === 'tomorrow' || /^\s*([-*•]\s*)?yar[ıi]n[\s:,]/i.test(text)) setTomorrowOpen(true)
+            return actions.addPlanned(text, day, today, true)
+          }}
         />
         <div className="w-44">
           <SegmentedControl

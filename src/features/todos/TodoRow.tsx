@@ -87,7 +87,7 @@ export function TodoRow({ todo, tone = 'day', tag, showTick = true, glyph, moveL
       {editing ? (
         <EditField value={draft} tone={tone} onChange={setDraft} onSave={() => finish(true)} onCancel={() => finish(false)} />
       ) : done ? (
-        <span id={textId} className={`min-w-0 flex-1 break-words py-2 text-body line-through decoration-1 ${c.muted} ${indent}`}>
+        <span id={textId} className={`min-w-0 flex-1 py-2 text-body [overflow-wrap:anywhere] line-through decoration-1 ${c.muted} ${indent}`}>
           {todo.text}
         </span>
       ) : (
@@ -96,7 +96,7 @@ export function TodoRow({ todo, tone = 'day', tag, showTick = true, glyph, moveL
           onClick={begin}
           className={`flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col items-start justify-center border-0 bg-transparent py-1.5 pr-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 ${c.focus} ${c.text} ${indent}`}
         >
-          <span id={textId} className="break-words text-body">
+          <span id={textId} className="min-w-0 max-w-full text-body [overflow-wrap:anywhere]">
             {todo.text}
           </span>
           {tag && <span className={`text-caption ${c.muted}`}>{tag}</span>}
