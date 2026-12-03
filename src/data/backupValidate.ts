@@ -241,7 +241,8 @@ function validateNote(raw: unknown, i: number): Note {
   const n = obj(raw, w)
   return {
     id: id(n.id, w),
-    text: str(n.text, w, 'text', MAX_LONG, { empty: true }),
+    // To-do items are capped like the to-do input (200); plain notes may be long.
+    text: str(n.text, w, 'text', n.kind === 'todo' ? 200 : MAX_LONG, { empty: n.kind !== 'todo' }),
     createdAt: iso(n.createdAt, w, 'createdAt'),
     ...(n.kind === 'todo'
       ? {

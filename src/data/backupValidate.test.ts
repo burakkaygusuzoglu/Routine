@@ -137,4 +137,26 @@ describe('backup validation', () => {
     expect(clean.routines[0].icon).toBeUndefined()
     expect(clean.completions[0].id).toBe(`${clean.completions[0].routineId}|${clean.completions[0].date}`)
   })
+
+  it('round-trips to-do items and rejects hostile ones without touching the data', async () => {
+    const todo = await store.addTodo('ACP lab', '2026-11-14')
+    await store.updateTodo(todo.id, (t) => ({ ...t, done: true, doneAt: '2026-11-14T20:00:00.000Z' }))
+    const b = await goodBackup()
+    const clean = validateBackup(clone(b))
+    expect(clean.notes.find((x) => x.id === todo.id)).toMatchObject({ kind: 'todo', done: true, date: '2026-11-14', text: 'ACP lab' })
+    const before = await snapshot()
+    const bad = (patch: Record<string, unknown>) => {
+      const c = clone(b)
+      c.notes = c.notes.map((x: any) => (x.id === todo.id ? { ...x, ...patch } : x))
+      return c
+    }
+    for (const c of [bad({ date: 'yarın' }), bad({ date: undefined }), bad({ order: -5 }), bad({ text: 'x'.repeat(201) }), bad({ doneAt: 'dün' })]) {
+      expect(() => validateBackup(c)).toThrow()
+      await expect(store.importBackup(c)).rejects.toThrow()
+    }
+    expect(await snapshot()).toBe(before)
+    const proto = JSON.parse(JSON.stringify(b).replace('"kind":"todo"', '"__proto__":{"polluted":1},"kind":"todo"'))
+    validateBackup(proto)
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+  })
 })

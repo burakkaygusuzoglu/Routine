@@ -135,6 +135,7 @@ export function SettingsPage() {
   async function onFile(file: File | undefined) {
     if (!file) return
     await attempt(async () => {
+      if (file.size > 20 * 1024 * 1024) throw new Error('Bu dosya bir Routine yedeği için fazla büyük (20 MB üstü).')
       setPending(parseBackup(await file.text()))
     })
   }
