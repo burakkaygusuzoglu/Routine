@@ -95,4 +95,22 @@ describe('theme', () => {
     expect(() => t.setTheme('light')).not.toThrow()
     expect(attrs.get('data-theme')).toBe('light')
   })
+
+  it('style defaults to plain and ignores junk', async () => {
+    localStorage.setItem('routine.style', 'frosted')
+    const t = await import('./theme')
+    expect(t.getStyle()).toBe('plain')
+  })
+
+  it('setStyle stores glass and sets data-style; applyStoredTheme restores it', async () => {
+    const t = await import('./theme')
+    t.setStyle('glass')
+    expect(localStorage.getItem('routine.style')).toBe('glass')
+    expect(attrs.get('data-style')).toBe('glass')
+    attrs.clear()
+    t.applyStoredTheme()
+    expect(attrs.get('data-style')).toBe('glass')
+    t.setStyle('plain')
+    expect(attrs.get('data-style')).toBe('plain')
+  })
 })

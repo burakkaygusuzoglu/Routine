@@ -53,7 +53,7 @@ export function Sheet({ open, onClose, title, children, variant = 'default', act
         {...common}
         aria-label={title}
         onCancel={onCancel}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-hero bg-bg p-0 text-text backdrop:bg-bg/80 min-[900px]:inset-auto min-[900px]:m-auto min-[900px]:max-w-md min-[900px]:rounded-hero"
+        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none sheet-glass overflow-y-auto rounded-t-hero bg-bg p-0 text-text backdrop:bg-bg/80 min-[900px]:inset-auto min-[900px]:m-auto min-[900px]:max-w-md min-[900px]:rounded-hero"
       >
         <div className="flex items-center justify-between gap-2 p-4 pb-2">
           <button type="button" onClick={onClose} className="min-h-[var(--tap)] min-w-[var(--tap)] text-body text-muted">
@@ -73,7 +73,7 @@ export function Sheet({ open, onClose, title, children, variant = 'default', act
         {...common}
         aria-labelledby={titleId}
         onClose={onClose}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none overflow-y-auto rounded-t-hero bg-surface p-0 text-text backdrop:bg-black/60 min-[900px]:inset-auto min-[900px]:m-auto min-[900px]:max-w-md min-[900px]:rounded-hero"
+        className="fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none sheet-glass overflow-y-auto rounded-t-hero bg-surface p-0 text-text backdrop:bg-black/60 min-[900px]:inset-auto min-[900px]:m-auto min-[900px]:max-w-md min-[900px]:rounded-hero"
       >
         <div className="p-4 pb-[max(1rem,var(--safe-bottom))]">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -101,7 +101,7 @@ export function Sheet({ open, onClose, title, children, variant = 'default', act
         {...common}
         aria-labelledby={titleId}
         onClose={onClose}
-        className="m-0 mt-auto w-full max-w-none rounded-b-none rounded-t-hero bg-surface p-4 pb-[calc(16px+var(--safe-bottom))] text-text backdrop:bg-black/60 min-[900px]:m-auto min-[900px]:w-[420px] min-[900px]:rounded-hero"
+        className="m-0 mt-auto w-full max-w-none rounded-b-none sheet-glass rounded-t-hero bg-surface p-4 pb-[calc(16px+var(--safe-bottom))] text-text backdrop:bg-black/60 min-[900px]:m-auto min-[900px]:w-[420px] min-[900px]:rounded-hero"
       >
         {open && (
           <div className="flex flex-col gap-3">
@@ -122,7 +122,7 @@ export function Sheet({ open, onClose, title, children, variant = 'default', act
       onCancel={onCancel}
       className="fixed inset-x-0 top-auto bottom-0 m-0 w-full max-w-none overflow-visible border-0 bg-transparent p-0 text-text backdrop:bg-bg/70 min-[900px]:inset-0 min-[900px]:m-auto min-[900px]:h-fit min-[900px]:max-w-[480px]"
     >
-      <div className="flex max-h-[90dvh] flex-col rounded-t-hero bg-chrome pb-[var(--safe-bottom)] min-[900px]:rounded-hero">
+      <div className="sheet-glass flex max-h-[90dvh] flex-col rounded-t-hero bg-chrome pb-[var(--safe-bottom)] min-[900px]:rounded-hero">
         <div className="flex items-center justify-between gap-3 px-4 pt-3">
           <h2 id={titleId} className="m-0 text-headline font-semibold">
             {title}

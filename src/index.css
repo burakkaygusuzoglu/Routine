@@ -35,6 +35,80 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Floating tab bar (under 900 px): inset, rounded, translucent chrome that content scrolls beneath. */
+.tabbar {
+  background-color: color-mix(in srgb, var(--color-chrome) var(--glass-bar), transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    var(--glass-shadow);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .tabbar {
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+  }
+}
+
+/* No blur available, or the user asked for less transparency: solid chrome. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tabbar {
+    background-color: var(--color-chrome);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .tabbar {
+    background-color: var(--color-chrome);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Active tab: a pill whose radius is the bar radius minus the bar padding (concentric). */
+.tabbar-pill {
+  background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+
+/*
+ * Glass style (data-style='glass', set by public/theme-init.js and design/theme.ts).
+ * Gradient wallpaper on the page, translucent surfaces, frosted sheets. Plain is the default.
+ * Only large cards get blur: over a smooth wallpaper it is invisible on small rows and costs frames.
+ */
+@media not (prefers-reduced-transparency: reduce) {
+  html[data-style='glass'] {
+    background:
+      radial-gradient(120% 55% at 92% -6%, var(--glass-glow), transparent 70%),
+      linear-gradient(165deg, var(--glass-a), var(--glass-b) 55%, var(--glass-c));
+    background-repeat: no-repeat;
+  }
+
+  html[data-style='glass'] body {
+    background: transparent;
+  }
+
+  html[data-style='glass'] .bg-surface {
+    background-color: color-mix(in srgb, var(--color-surface) var(--glass-card), transparent);
+    box-shadow: inset 0 0 0 1px var(--glass-edge);
+  }
+
+  html[data-style='glass'] .bg-surface:is(.rounded-card, .rounded-hero) {
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  }
+
+  html[data-style='glass'] .sheet-glass {
+    background-color: color-mix(in srgb, var(--color-chrome) var(--glass-sheet), transparent);
+    box-shadow: inset 0 1px 0 var(--glass-edge);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+    backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  }
+
+  html[data-style='glass'] .sidebar-glass {
+    background-color: color-mix(in srgb, var(--color-chrome) var(--glass-bar), transparent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

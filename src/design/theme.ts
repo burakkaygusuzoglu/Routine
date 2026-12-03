@@ -10,6 +10,38 @@ export type Scheme = 'light' | 'dark'
 export const THEME_STORAGE_KEY = 'routine.theme'
 export const DEFAULT_THEME: Theme = 'system'
 
+/** Surface style: 'plain' is the flat look, 'glass' adds a gradient wallpaper and frosted cards. */
+export type Style = 'plain' | 'glass'
+export const STYLE_STORAGE_KEY = 'routine.style'
+export const DEFAULT_STYLE: Style = 'plain'
+
+export function isStyle(value: unknown): value is Style {
+  return value === 'plain' || value === 'glass'
+}
+
+export function getStyle(): Style {
+  try {
+    const v = localStorage.getItem(STYLE_STORAGE_KEY)
+    return isStyle(v) ? v : DEFAULT_STYLE
+  } catch {
+    return DEFAULT_STYLE
+  }
+}
+
+function applyStyle(style: Style): void {
+  if (typeof document === 'undefined') return
+  document.documentElement.setAttribute('data-style', style)
+}
+
+export function setStyle(style: Style): void {
+  try {
+    localStorage.setItem(STYLE_STORAGE_KEY, style)
+  } catch {
+    // Private mode or blocked storage: the choice still applies for this session.
+  }
+  applyStyle(style)
+}
+
 /** Status bar / address bar colour per concrete theme (matches its --color-bg). */
 export const THEME_COLORS = {
   dark: '#0B0D12',
@@ -77,6 +109,7 @@ function followSystem(): void {
 /** Call once, as early as possible (main.tsx, before render). */
 export function applyStoredTheme(): void {
   apply(getTheme())
+  applyStyle(getStyle())
   followSystem()
 }
 

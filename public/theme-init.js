@@ -7,6 +7,11 @@
   var known = ['system', 'light', 'dark', 'ocean', 'sunset', 'lavender']
   if (known.indexOf(theme) < 0) theme = 'system'
   document.documentElement.setAttribute('data-theme', theme)
+  var style = 'plain'
+  try {
+    style = localStorage.getItem('routine.style') === 'glass' ? 'glass' : 'plain'
+  } catch (e) {}
+  document.documentElement.setAttribute('data-style', style)
   var light = theme === 'light' || theme === 'lavender' || (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches)
   // Address bar / status colour of the concrete theme (same values as THEME_COLORS in theme.ts).
   var colors = { light: '#F2F2F7', dark: '#0B0D12', ocean: '#06161F', sunset: '#170C1C', lavender: '#F3F0FB' }

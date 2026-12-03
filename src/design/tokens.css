@@ -318,3 +318,76 @@
   --color-routine-teal-ink: #1d6c62;
   color-scheme: light;
 }
+
+/*
+ * "Cam Ufku" glass style. Layout and strength knobs first, then the per-theme
+ * wallpaper stops (hex only: tokens.test.ts blends them to check contrast).
+ * The rules that use these live in src/index.css.
+ */
+:root {
+  /* Floating tab bar: 64 px tall, inset from the edges, above the home indicator. */
+  --tabbar-h: 64px;
+  --tabbar-bottom: max(8px, calc(var(--safe-bottom) - 4px));
+  /* Bottom padding for the scroll container so the last item clears the bar. */
+  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-bottom) + 16px);
+
+  /* Share of the token colour that stays opaque (the rest shows what is behind). */
+  --glass-bar: 90%;
+  --glass-card: 76%;
+  --glass-sheet: 92%;
+  --glass-blur: 20px;
+  --glass-edge: rgb(255 255 255 / 0.16);
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.38);
+
+  /* Wallpaper stops, dark default. */
+  --glass-a: #0a1128;
+  --glass-b: #0b0d12;
+  --glass-c: #0d1f2e;
+  --glass-glow: #1d2f66;
+}
+
+:root[data-theme='light'],
+:root[data-theme='lavender'] {
+  --glass-edge: rgb(255 255 255 / 0.75);
+  --glass-shadow: 0 8px 32px rgb(40 40 80 / 0.16);
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    --glass-edge: rgb(255 255 255 / 0.75);
+    --glass-shadow: 0 8px 32px rgb(40 40 80 / 0.16);
+    --glass-a: #e4ebf7;
+    --glass-b: #f1f3f9;
+    --glass-c: #e2e7f3;
+    --glass-glow: #e0e9fa;
+  }
+}
+
+/* Wallpaper stops per theme (same selectors that rules in index.css read). */
+[data-style='glass'][data-theme='light'] {
+  --glass-a: #e4ebf7;
+  --glass-b: #f1f3f9;
+  --glass-c: #e2e7f3;
+  --glass-glow: #e0e9fa;
+}
+
+[data-style='glass'][data-theme='ocean'] {
+  --glass-a: #0a4753;
+  --glass-b: #083040;
+  --glass-c: #04121c;
+  --glass-glow: #0b4854;
+}
+
+[data-style='glass'][data-theme='sunset'] {
+  --glass-a: #46194f;
+  --glass-b: #2b1234;
+  --glass-c: #170c1c;
+  --glass-glow: #62293f;
+}
+
+[data-style='glass'][data-theme='lavender'] {
+  --glass-a: #e6defb;
+  --glass-b: #ece7fb;
+  --glass-c: #f8f6ff;
+  --glass-glow: #e5dcfb;
+}
